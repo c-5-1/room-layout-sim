@@ -135,7 +135,7 @@
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)] px-1">
-        <span>実測厳密スケール(770×320cm)：ニッチ234cm / 南東壁288cm / 柱78×46cm / 柱間247cm / SIC開放(71×72cm)</span>
+        <span>実測厳密スケール(770×295cm)：ニッチ234cm / 南東壁288cm / 柱78×46cm / 通路77cm / SIC開放(71×72cm)</span>
         <span class="text-[var(--foreground)] font-medium">※2D編集が即座に3Dへ反映</span>
       </div>
     </div>
@@ -153,7 +153,7 @@
       </div>
 
       <div class="relative w-full rounded-md border border-[var(--card-border)] bg-[var(--card)] overflow-hidden">
-        <svg id="floorplan" viewBox="0 0 945 375" class="w-full h-auto block max-h-[245px] sm:max-h-[340px]">
+        <svg id="floorplan" viewBox="0 0 945 350" class="w-full h-auto block max-h-[245px] sm:max-h-[340px]">
           <defs>
             <pattern id="grid20" width="20" height="20" patternUnits="userSpaceOnUse">
               <path d="M 20 0 L 0 0 0 20" fill="none" stroke="currentColor" stroke-opacity="0.06" stroke-width="0.8"/>
@@ -167,44 +167,44 @@
           </defs>
 
           <g transform="translate(15, 25)">
-            <!-- Grid across main unit (x: 133..770, y: 0..320) & SIC/Entrance -->
-            <rect x="0" y="75" width="133" height="111" fill="url(#grid20)" />
-            <rect x="29" y="186" width="71" height="72" fill="url(#grid20)" />
-            <rect x="133" y="0" width="637" height="320" fill="url(#grid20)" />
-            <rect x="133" y="0" width="637" height="320" fill="url(#grid100)" />
+            <!-- Grid across main unit (x: 133..770, y: 0..295) & SIC/Entrance -->
+            <rect x="0" y="71" width="133" height="80" fill="url(#grid20)" />
+            <rect x="29" y="151" width="71" height="72" fill="url(#grid20)" />
+            <rect x="133" y="0" width="637" height="295" fill="url(#grid20)" />
+            <rect x="133" y="0" width="637" height="295" fill="url(#grid100)" />
 
-            <!-- Entrance (x: 0..133, y: 75..186) -->
-            <rect x="0" y="75" width="133" height="111" fill="currentColor" fill-opacity="0.02" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/>
-            <text x="66" y="134" font-size="10.5" text-anchor="middle" fill="currentColor" fill-opacity="0.55">玄関</text>
+            <!-- Entrance (x: 0..133, y: 71..151 -> 80cm wide, matching door width!) -->
+            <rect x="0" y="71" width="133" height="80" fill="currentColor" fill-opacity="0.02" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/>
+            <text x="66" y="114" font-size="10.5" text-anchor="middle" fill="currentColor" fill-opacity="0.55">玄関</text>
 
-            <!-- SIC Open Alcove (x: 29..100, y: 186..258 -> 71x72cm, NO DOOR) -->
-            <rect x="29" y="186" width="71" height="72" fill="#fef3c7" fill-opacity="0.22" stroke="#d97706" stroke-opacity="0.5" stroke-dasharray="3,2" stroke-width="1.2"/>
-            <rect id="sic-shelf-2d" x="31" y="213" width="67" height="43" fill="none" stroke="#d97706" stroke-opacity="0.55" stroke-dasharray="2,2" stroke-width="1"/>
-            <text x="64" y="203" font-size="8.5" font-weight="600" text-anchor="middle" fill="#b45309">SIC開放</text>
-            <text x="64" y="214" font-size="7.5" text-anchor="middle" fill="#b45309">71×72</text>
+            <!-- SIC Open Alcove (x: 29..100, y: 151..223 -> 71x72cm, NO DOOR) -->
+            <rect x="29" y="151" width="71" height="72" fill="#fef3c7" fill-opacity="0.22" stroke="#d97706" stroke-opacity="0.5" stroke-dasharray="3,2" stroke-width="1.2"/>
+            <rect id="sic-shelf-2d" x="31" y="178" width="67" height="43" fill="none" stroke="#d97706" stroke-opacity="0.55" stroke-dasharray="2,2" stroke-width="1"/>
+            <text x="64" y="168" font-size="8.5" font-weight="600" text-anchor="middle" fill="#b45309">SIC開放</text>
+            <text x="64" y="179" font-size="7.5" text-anchor="middle" fill="#b45309">71×72</text>
 
-            <!-- W (x: 133..199, y: 0..186 -> 66x72cm alcove) -->
-            <rect x="133" y="0" width="66" height="186" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.4" stroke-dasharray="3,2"/>
+            <!-- W (x: 133..199, y: 0..151 -> 66x72cm alcove) -->
+            <rect x="133" y="0" width="66" height="151" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.4" stroke-dasharray="3,2"/>
             <rect x="136" y="6" width="60" height="60" fill="none" stroke="currentColor" stroke-opacity="0.45"/>
             <text x="166" y="39" font-size="9.5" font-weight="600" text-anchor="middle" fill="currentColor" fill-opacity="0.75">W(66×72)</text>
 
-            <!-- Corridor Door at x=199 -->
-            <line x1="199" y1="0" x2="199" y2="75" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.5"/>
-            <path d="M 199 77 L 274 77 A 75 75 0 0 1 199 152 Z" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.45"/>
+            <!-- Corridor Door at x=199 (Bottom-hinged at y=151, swings into room +X, 77cm wide!) -->
+            <line x1="199" y1="0" x2="199" y2="74" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.5"/>
+            <path d="M 199 151 L 276 151 A 77 77 0 0 0 199 74 Z" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.45"/>
 
-            <!-- Lavatory / Toilet (x: 100..264, y: 186..320 -> 164x134, flush with Bath!) -->
-            <rect x="100" y="186" width="164" height="134" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.5"/>
-            <text x="182" y="256" font-size="9.5" text-anchor="middle" fill="currentColor" fill-opacity="0.65">洗面・トイレ (134)</text>
+            <!-- Lavatory / Toilet (x: 100..264, y: 151..295 -> 164x144 outer / 134 inner, flush with Bath!) -->
+            <rect x="100" y="151" width="164" height="144" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.5"/>
+            <text x="182" y="226" font-size="9.5" text-anchor="middle" fill="currentColor" fill-opacity="0.65">洗面・トイレ</text>
 
-            <!-- Bath Room (x: 264..404, y: 186..320 -> 140x134cm exposed, ends at x=404!) -->
-            <rect x="264" y="186" width="140" height="134" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.5"/>
-            <text x="334" y="256" font-size="10" text-anchor="middle" fill="currentColor" fill-opacity="0.65">浴室 (壁134)</text>
+            <!-- Bath Room (x: 264..404, y: 151..295 -> 140x144 outer / 134 exposed, ends at x=404!) -->
+            <rect x="264" y="151" width="140" height="144" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.5"/>
+            <text x="334" y="226" font-size="10" text-anchor="middle" fill="currentColor" fill-opacity="0.65">浴室 (壁134)</text>
 
             <!-- Fridge R (x: 201..271, y: 0..71 -> 70x71cm) -->
             <rect x="201" y="2" width="70" height="69" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-dasharray="3,2"/>
             <text x="236" y="39" font-size="9.5" font-weight="600" text-anchor="middle" fill="currentColor" fill-opacity="0.65">R(70×71)</text>
 
-            <!-- Kitchen (x: 273..443, y: 0..65 -> 170x65cm) -->
+            <!-- Kitchen (x: 273..443, y: 0..65 -> 170x65cm, corridor below y:65..151 = 77cm clear!) -->
             <rect x="273" y="0" width="170" height="65" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.5"/>
             <text x="358" y="36" font-size="9.5" text-anchor="middle" fill="currentColor" fill-opacity="0.7">キッチン</text>
 
@@ -222,32 +222,32 @@
             <rect x="745" y="0" width="25" height="27" fill="url(#hatch)" stroke="currentColor" stroke-opacity="0.75" stroke-width="1.8"/>
             <text x="757.5" y="16.5" font-size="7" font-weight="600" text-anchor="middle" fill="currentColor" fill-opacity="0.85">小柱</text>
 
-            <!-- Structural Pillar SE (x: 692..770, y: 274..320 -> 78x46cm measured!) -->
-            <rect x="692" y="274" width="78" height="46" fill="url(#hatch)" stroke="currentColor" stroke-opacity="0.75" stroke-width="2"/>
-            <text x="731" y="300" font-size="9.5" font-weight="600" text-anchor="middle" fill="currentColor" fill-opacity="0.85">柱 (78×46)</text>
+            <!-- Structural Pillar SE (x: 692..770, y: 249..295 -> 78x46cm measured!) -->
+            <rect x="692" y="249" width="78" height="46" fill="url(#hatch)" stroke="currentColor" stroke-opacity="0.75" stroke-width="2"/>
+            <text x="731" y="275" font-size="9.5" font-weight="600" text-anchor="middle" fill="currentColor" fill-opacity="0.85">柱 (78×46)</text>
 
             <!-- SE Accent Wall (x: 404..692 -> 288cm measured!) -->
-            <line x1="404" y1="320" x2="692" y2="320" stroke="#6366f1" stroke-width="4" stroke-opacity="0.6"/>
-            <text x="548" y="336" font-size="9" text-anchor="middle" fill="currentColor" fill-opacity="0.65">南東アクセントウォール (実測 288cm)</text>
+            <line x1="404" y1="295" x2="692" y2="295" stroke="#6366f1" stroke-width="4" stroke-opacity="0.6"/>
+            <text x="548" y="311" font-size="9" text-anchor="middle" fill="currentColor" fill-opacity="0.65">南東アクセントウォール (実測 288cm)</text>
 
             <!-- Outlets (Confirmed from photos: NW small pillar left/corridor-facing face!) -->
             <rect x="741" y="4" width="5" height="20" fill="#f59e0b"/>
             <text x="738" y="17" font-size="7" font-weight="600" text-anchor="end" fill="#d97706">2口+TV</text>
-            <rect x="414" y="314" width="22" height="6" fill="#f59e0b"/>
-            <text x="425" y="336" font-size="7.5" font-weight="600" text-anchor="middle" fill="#d97706">3口+LAN</text>
+            <rect x="414" y="289" width="22" height="6" fill="#f59e0b"/>
+            <text x="425" y="311" font-size="7.5" font-weight="600" text-anchor="middle" fill="#d97706">3口+LAN</text>
 
-            <!-- Balcony (x: 770..910, y: 0..320) -->
-            <rect x="770" y="0" width="140" height="320" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.25" stroke-dasharray="5,3"/>
-            <text x="840" y="160" font-size="10.5" text-anchor="middle" fill="currentColor" fill-opacity="0.55" transform="rotate(90, 840, 160)">バルコニー</text>
+            <!-- Balcony (x: 770..910, y: 0..295) -->
+            <rect x="770" y="0" width="140" height="295" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.25" stroke-dasharray="5,3"/>
+            <text x="840" y="148" font-size="10.5" text-anchor="middle" fill="currentColor" fill-opacity="0.55" transform="rotate(90, 840, 148)">バルコニー</text>
 
-            <!-- Window Glass (y: 53..248 -> 195cm rail, 26cm sleeve walls to both pillars) -->
-            <rect x="767" y="53" width="6" height="195" fill="#38bdf8" fill-opacity="0.55" stroke="#0284c7" stroke-width="1"/>
-            <rect x="748" y="150" width="18" height="80" rx="2" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2"/>
-            <text x="757" y="190" font-size="7.5" font-weight="700" text-anchor="middle" fill="#0369a1" transform="rotate(-90, 757, 190)">AC</text>
+            <!-- Window Glass (y: 40..235 -> 195cm rail, ~13cm sleeve walls to both pillars) -->
+            <rect x="767" y="40" width="6" height="195" fill="#38bdf8" fill-opacity="0.55" stroke="#0284c7" stroke-width="1"/>
+            <rect x="748" y="138" width="18" height="80" rx="2" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2"/>
+            <text x="757" y="178" font-size="7.5" font-weight="700" text-anchor="middle" fill="#0369a1" transform="rotate(-90, 757, 178)">AC</text>
 
             <!-- Outer Perimeter -->
-            <path d="M 0 75 L 133 75 L 133 0 L 770 0 L 770 320 L 100 320 L 100 258 L 29 258 L 29 186 L 0 186 Z" fill="none" stroke="currentColor" stroke-opacity="0.75" stroke-width="2.5"/>
-            <text x="430" y="-8" font-size="9.5" text-anchor="middle" fill="currentColor" fill-opacity="0.65">実測較正スケール：全長 770cm × 幅 320cm（ニッチ 234 / 南東壁 288 / 柱間 247 / 浴室・トイレ 134）</text>
+            <path d="M 0 71 L 133 71 L 133 0 L 770 0 L 770 295 L 100 295 L 100 223 L 29 223 L 29 151 L 0 151 Z" fill="none" stroke="currentColor" stroke-opacity="0.75" stroke-width="2.5"/>
+            <text x="430" y="-8" font-size="9.5" text-anchor="middle" fill="currentColor" fill-opacity="0.65">実測較正スケール：全長 770cm × 幅 295cm（ニッチ 234 / 南東壁 288 / 通路 77 / SIC 71×72）</text>
 
             <g id="rug-layer"></g>
             <g id="furniture-layer"></g>
@@ -312,23 +312,23 @@
 
   <script>
     const NS = "http://www.w3.org/2000/svg";
-    const STORAGE_KEY = "room_layout_sim_save_v1";
-    const ROOM = { xMin: 0, xMax: 770, yMin: 0, yMax: 320 };
+    const STORAGE_KEY = "room_layout_sim_save_v2";
+    const ROOM = { xMin: 0, xMax: 770, yMin: 0, yMax: 295 };
     const OBSTACLES = [
-      { id: 'ext_nw',   name: '玄関脇外壁',   x: 0,   y: 0,   w: 133, h: 75  },
-      { id: 'ext_sw1',  name: 'SIC脇外壁',    x: 0,   y: 186, w: 29,  h: 134 },
-      { id: 'ext_sw2',  name: 'SIC奥外壁',    x: 29,  y: 258, w: 71,  h: 62  },
+      { id: 'ext_nw',   name: '玄関脇外壁',   x: 0,   y: 0,   w: 133, h: 71  },
+      { id: 'ext_sw1',  name: 'SIC脇外壁',    x: 0,   y: 151, w: 29,  h: 144 },
+      { id: 'ext_sw2',  name: 'SIC奥外壁',    x: 29,  y: 223, w: 71,  h: 72  },
       { id: 'wash',     name: '洗濯機置場(W)',x: 133, y: 0,   w: 66,  h: 72  },
-      { id: 'lavatory', name: '洗面・トイレ', x: 100, y: 186, w: 164, h: 134 },
-      { id: 'bath',     name: '浴室',         x: 264, y: 186, w: 140, h: 134 },
+      { id: 'lavatory', name: '洗面・トイレ', x: 100, y: 151, w: 164, h: 144 },
+      { id: 'bath',     name: '浴室',         x: 264, y: 151, w: 140, h: 144 },
       { id: 'fridge',   name: '冷蔵庫(R)',    x: 201, y: 0,   w: 70,  h: 71  },
       { id: 'kitchen',  name: 'キッチン',     x: 273, y: 0,   w: 170, h: 65  },
       { id: 'closet',   name: 'クローゼット', x: 443, y: 0,   w: 68,  h: 75  },
-      { id: 'pillar',   name: '構造柱',       x: 692, y: 274, w: 78,  h: 46  },
+      { id: 'pillar',   name: '構造柱',       x: 692, y: 249, w: 78,  h: 46  },
       { id: 'pillar2',  name: '北西小柱',     x: 745, y: 0,   w: 25,  h: 27  }
     ];
     const CLOSET_SWING = { x: 443, y: 75, w: 68, h: 34 };
-    const SIC_BOUNDS = { xMin: 29, xMax: 100, yMin: 186, yMax: 258 };
+    const SIC_BOUNDS = { xMin: 29, xMax: 100, yMin: 151, yMax: 223 };
 
     let viewMode = '3d';
     let cbCount = 3;
@@ -366,50 +366,50 @@
         lshape: {
           desk:     { ...CORE_DEFS.desk, x: 603, y: 4,   rot: 180, flip: false },
           wardrobe: { ...CORE_DEFS.wardrobe, x: 515, y: 4, rot: 0 },
-          bed:      { ...CORE_DEFS.bed, x: 488, y: 218, rot: 0 },
-          cb3:      { ...CORE_DEFS.cb3, x: 444, y: 276, rot: 90 },
-          cb1:      { ...CORE_DEFS.cb1, x: 692, y: 243, rot: 0 },
-          cb2:      { ...CORE_DEFS.cb2, x: 736, y: 210, rot: 90 }
+          bed:      { ...CORE_DEFS.bed, x: 488, y: 193, rot: 0 },
+          cb3:      { ...CORE_DEFS.cb3, x: 444, y: 251, rot: 90 },
+          cb1:      { ...CORE_DEFS.cb1, x: 692, y: 218, rot: 0 },
+          cb2:      { ...CORE_DEFS.cb2, x: 736, y: 185, rot: 90 }
         },
         rect: {
           desk:     { ...CORE_DEFS.desk, label: '仕事用デスク', short: 'デスク', w: 140, h: 60, isL: false, x: 603, y: 4, rot: 180 },
           wardrobe: { ...CORE_DEFS.wardrobe, x: 515, y: 4, rot: 0 },
-          bed:      { ...CORE_DEFS.bed, x: 488, y: 218, rot: 0 },
-          cb3:      { ...CORE_DEFS.cb3, x: 444, y: 276, rot: 90 },
-          cb1:      { ...CORE_DEFS.cb1, x: 692, y: 243, rot: 0 },
-          cb2:      { ...CORE_DEFS.cb2, x: 736, y: 210, rot: 90 }
+          bed:      { ...CORE_DEFS.bed, x: 488, y: 193, rot: 0 },
+          cb3:      { ...CORE_DEFS.cb3, x: 444, y: 251, rot: 90 },
+          cb1:      { ...CORE_DEFS.cb1, x: 692, y: 218, rot: 0 },
+          cb2:      { ...CORE_DEFS.cb2, x: 736, y: 185, rot: 90 }
         }
       },
       b: {
         lshape: {
-          rug_0:    { ...EXTRA_TEMPLATES.rug, x: 515, y: 130, rot: 90 },
+          rug_0:    { ...EXTRA_TEMPLATES.rug, x: 515, y: 115, rot: 90 },
           desk:     { ...CORE_DEFS.desk, x: 643, y: 4,   rot: 270, flip: true },
           wardrobe: { ...CORE_DEFS.wardrobe, x: 515, y: 4, rot: 0 },
-          bed:      { ...CORE_DEFS.bed, x: 408, y: 218, rot: 0 },
-          sofa_0:   { ...EXTRA_TEMPLATES.sofa, x: 614, y: 243, rot: 0 },
-          table_0:  { ...EXTRA_TEMPLATES.table, x: 575, y: 173, rot: 0 },
-          cb1:      { ...CORE_DEFS.cb1, x: 692, y: 243, rot: 0 },
-          cb2:      { ...CORE_DEFS.cb2, x: 736, y: 210, rot: 90 },
-          cb3:      { ...CORE_DEFS.cb3, x: 408, y: 173, rot: 90 }
+          bed:      { ...CORE_DEFS.bed, x: 408, y: 193, rot: 0 },
+          sofa_0:   { ...EXTRA_TEMPLATES.sofa, x: 614, y: 218, rot: 0 },
+          table_0:  { ...EXTRA_TEMPLATES.table, x: 575, y: 148, rot: 0 },
+          cb1:      { ...CORE_DEFS.cb1, x: 692, y: 218, rot: 0 },
+          cb2:      { ...CORE_DEFS.cb2, x: 736, y: 185, rot: 90 },
+          cb3:      { ...CORE_DEFS.cb3, x: 408, y: 148, rot: 90 }
         },
         rect: {
-          rug_0:    { ...EXTRA_TEMPLATES.rug, x: 515, y: 130, rot: 90 },
+          rug_0:    { ...EXTRA_TEMPLATES.rug, x: 515, y: 115, rot: 90 },
           desk:     { ...CORE_DEFS.desk, label: '仕事用デスク', short: 'デスク', w: 140, h: 60, isL: false, x: 603, y: 4, rot: 180 },
           wardrobe: { ...CORE_DEFS.wardrobe, x: 515, y: 4, rot: 0 },
-          bed:      { ...CORE_DEFS.bed, x: 408, y: 218, rot: 0 },
-          sofa_0:   { ...EXTRA_TEMPLATES.sofa, x: 614, y: 243, rot: 0 },
-          table_0:  { ...EXTRA_TEMPLATES.table, x: 575, y: 173, rot: 0 },
-          cb1:      { ...CORE_DEFS.cb1, x: 692, y: 243, rot: 0 },
-          cb2:      { ...CORE_DEFS.cb2, x: 736, y: 210, rot: 90 },
-          cb3:      { ...CORE_DEFS.cb3, x: 408, y: 173, rot: 90 }
+          bed:      { ...CORE_DEFS.bed, x: 408, y: 193, rot: 0 },
+          sofa_0:   { ...EXTRA_TEMPLATES.sofa, x: 614, y: 218, rot: 0 },
+          table_0:  { ...EXTRA_TEMPLATES.table, x: 575, y: 148, rot: 0 },
+          cb1:      { ...CORE_DEFS.cb1, x: 692, y: 218, rot: 0 },
+          cb2:      { ...CORE_DEFS.cb2, x: 736, y: 185, rot: 90 },
+          cb3:      { ...CORE_DEFS.cb3, x: 408, y: 148, rot: 90 }
         }
       },
       c: {
         lshape: {
           rug_0:    { ...EXTRA_TEMPLATES.rug, label: 'ラグ (130×170)', w: 130, h: 170, x: 530, y: 40, rot: 0 },
-          desk:     { ...CORE_DEFS.desk, x: 406, y: 218, rot: 0, flip: false },
-          cb3:      { ...CORE_DEFS.cb3, x: 406, y: 186, rot: 0 },
-          wardrobe: { ...CORE_DEFS.wardrobe, x: 605, y: 272, rot: 0 },
+          desk:     { ...CORE_DEFS.desk, x: 406, y: 193, rot: 0, flip: false },
+          cb3:      { ...CORE_DEFS.cb3, x: 406, y: 161, rot: 0 },
+          wardrobe: { ...CORE_DEFS.wardrobe, x: 605, y: 247, rot: 0 },
           bed:      { ...CORE_DEFS.bed, x: 645, y: 40, rot: 90 },
           table_0:  { ...EXTRA_TEMPLATES.table, x: 575, y: 75, rot: 90 },
           cb1:      { ...CORE_DEFS.cb1, x: 545, y: 4, rot: 0 },
@@ -417,9 +417,9 @@
         },
         rect: {
           rug_0:    { ...EXTRA_TEMPLATES.rug, label: 'ラグ (130×170)', w: 130, h: 170, x: 530, y: 40, rot: 0 },
-          desk:     { ...CORE_DEFS.desk, label: '仕事用デスク', short: 'デスク', w: 140, h: 60, isL: false, x: 406, y: 258, rot: 0 },
-          cb3:      { ...CORE_DEFS.cb3, x: 406, y: 186, rot: 0 },
-          wardrobe: { ...CORE_DEFS.wardrobe, x: 605, y: 272, rot: 0 },
+          desk:     { ...CORE_DEFS.desk, label: '仕事用デスク', short: 'デスク', w: 140, h: 60, isL: false, x: 406, y: 233, rot: 0 },
+          cb3:      { ...CORE_DEFS.cb3, x: 406, y: 161, rot: 0 },
+          wardrobe: { ...CORE_DEFS.wardrobe, x: 605, y: 247, rot: 0 },
           bed:      { ...CORE_DEFS.bed, x: 645, y: 40, rot: 90 },
           table_0:  { ...EXTRA_TEMPLATES.table, x: 575, y: 75, rot: 90 },
           cb1:      { ...CORE_DEFS.cb1, x: 545, y: 4, rot: 0 },
@@ -599,9 +599,9 @@
     function setZoom2D(mode) {
       zoom2DMode = mode;
       const svgEl = document.getElementById('floorplan');
-      if (mode === 'all') svgEl.setAttribute('viewBox', '0 0 945 375');
-      else if (mode === 'room') svgEl.setAttribute('viewBox', '390 0 410 375');
-      else if (mode === 'sic') svgEl.setAttribute('viewBox', '0 40 310 270');
+      if (mode === 'all') svgEl.setAttribute('viewBox', '0 0 945 350');
+      else if (mode === 'room') svgEl.setAttribute('viewBox', '390 0 410 350');
+      else if (mode === 'sic') svgEl.setAttribute('viewBox', '0 35 310 245');
 
       ['all', 'room', 'sic'].forEach(k => {
         const btn = document.getElementById(`zoom2d-${k}`);
@@ -710,7 +710,7 @@
       const id = `${type}_${extraCounter}`;
       const num = Object.keys(state).filter(k => state[k].type === type).length + 1;
       const startX = zoom2DMode === 'sic' ? 35 : 515;
-      const startY = zoom2DMode === 'sic' ? 190 : 120;
+      const startY = zoom2DMode === 'sic' ? 155 : 110;
       state[id] = {
         ...tpl,
         label: `${tpl.label}${num > 1 ? ' ' + num : ''}`,
@@ -812,13 +812,13 @@
       if ((d.w > 71 || d.h > 72) && it.h <= 71 && it.w <= 72) {
         it.rot = (it.rot + 90) % 360;
       }
-      // Check if y=190 is already occupied inside SIC (186..258)
+      // Check if y=155 is already occupied inside SIC (151..223)
       const occupiedTop = Object.entries(state).some(([k, v]) => {
         if (k === selectedId || v.isFloor || v.hidden) return false;
-        return v.x >= 25 && v.x < 100 && v.y >= 184 && v.y < 218;
+        return v.x >= 25 && v.x < 100 && v.y >= 149 && v.y < 183;
       });
       it.x = 34;
-      it.y = occupiedTop ? 222 : 190;
+      it.y = occupiedTop ? 187 : 155;
       clampToRoom(selectedId);
       render();
       updateInspector();
@@ -1388,15 +1388,15 @@
     function setCamPreset(name) {
       const baseFov = window.innerWidth < 640 ? 520 : 620;
       if (name === 'bird') {
-        cam = { tx: 440, ty: 160, tz: 80, yaw: 1.38, pitch: 0.56, dist: 670, fov: baseFov };
+        cam = { tx: 440, ty: 147, tz: 80, yaw: 1.38, pitch: 0.56, dist: 650, fov: baseFov };
       } else if (name === 'sic') {
-        cam = { tx: 60, ty: 220, tz: 80, yaw: -0.76, pitch: 0.40, dist: 142, fov: baseFov - 40 };
+        cam = { tx: 60, ty: 185, tz: 80, yaw: -0.76, pitch: 0.40, dist: 142, fov: baseFov - 40 };
       } else if (name === 'kitchen') {
-        cam = { tx: 550, ty: 135, tz: 112, yaw: Math.PI + 0.04, pitch: 0.06, dist: 380, fov: baseFov - 60 };
+        cam = { tx: 550, ty: 115, tz: 112, yaw: Math.PI + 0.04, pitch: 0.06, dist: 380, fov: baseFov - 60 };
       } else if (name === 'photo25') {
-        cam = { tx: 575, ty: 160, tz: 112, yaw: Math.PI, pitch: 0.05, dist: 215, fov: baseFov - 40 };
+        cam = { tx: 575, ty: 147, tz: 112, yaw: Math.PI, pitch: 0.05, dist: 215, fov: baseFov - 40 };
       } else if (name === 'photo26') {
-        cam = { tx: 405, ty: 165, tz: 110, yaw: -0.18, pitch: 0.05, dist: 340, fov: baseFov - 40 };
+        cam = { tx: 405, ty: 150, tz: 110, yaw: -0.18, pitch: 0.05, dist: 340, fov: baseFov - 40 };
       } else if (name === 'desk') {
         const d = state.desk || { x: 583, y: 4 };
         cam = { tx: d.x + 70, ty: d.y + 35, tz: 98, yaw: Math.PI * 0.55, pitch: 0.14, dist: 95, fov: baseFov - 60 };
@@ -1571,12 +1571,12 @@
       const solidPolys = [];
       const glassPolys = [];
 
-      // Floors: Entrance, Corridor, Bedroom (770x320), Open SIC (y:186..258), Balcony
-      floorPolys.push(makeQuad([{x:0,y:75,z:0},{x:95,y:75,z:0},{x:95,y:186,z:0},{x:0,y:186,z:0}], {x:0,y:0,z:1}, '#9ca3af', 1, 'rgba(75,85,99,0.25)', '玄関'));
-      floorPolys.push(makeQuad([{x:95,y:75,z:0},{x:133,y:75,z:0},{x:133,y:186,z:0},{x:95,y:186,z:0}], {x:0,y:0,z:1}, '#d8be98', 1, 'rgba(120,90,60,0.2)'));
-      floorPolys.push(makeQuad([{x:29,y:186,z:0},{x:100,y:186,z:0},{x:100,y:258,z:0},{x:29,y:258,z:0}], {x:0,y:0,z:1}, '#d8be98', 1, 'rgba(120,90,60,0.25)', 'SIC'));
-      floorPolys.push(makeQuad([{x:133,y:0,z:0},{x:770,y:0,z:0},{x:770,y:320,z:0},{x:133,y:320,z:0}], {x:0,y:0,z:1}, '#d8be98', 1, 'rgba(120,90,60,0.2)'));
-      floorPolys.push(makeQuad([{x:770,y:0,z:0},{x:910,y:0,z:0},{x:910,y:320,z:0},{x:770,y:320,z:0}], {x:0,y:0,z:1}, '#94a3b8', 1, 'rgba(51,65,85,0.3)'));
+      // Floors: Entrance (y:71..151), Corridor, Bedroom (770x295), Open SIC (y:151..223), Balcony
+      floorPolys.push(makeQuad([{x:0,y:71,z:0},{x:95,y:71,z:0},{x:95,y:151,z:0},{x:0,y:151,z:0}], {x:0,y:0,z:1}, '#9ca3af', 1, 'rgba(75,85,99,0.25)', '玄関'));
+      floorPolys.push(makeQuad([{x:95,y:71,z:0},{x:133,y:71,z:0},{x:133,y:151,z:0},{x:95,y:151,z:0}], {x:0,y:0,z:1}, '#d8be98', 1, 'rgba(120,90,60,0.2)'));
+      floorPolys.push(makeQuad([{x:29,y:151,z:0},{x:100,y:151,z:0},{x:100,y:223,z:0},{x:29,y:223,z:0}], {x:0,y:0,z:1}, '#d8be98', 1, 'rgba(120,90,60,0.25)', 'SIC'));
+      floorPolys.push(makeQuad([{x:133,y:0,z:0},{x:770,y:0,z:0},{x:770,y:295,z:0},{x:133,y:295,z:0}], {x:0,y:0,z:1}, '#d8be98', 1, 'rgba(120,90,60,0.2)'));
+      floorPolys.push(makeQuad([{x:770,y:0,z:0},{x:910,y:0,z:0},{x:910,y:295,z:0},{x:770,y:295,z:0}], {x:0,y:0,z:1}, '#94a3b8', 1, 'rgba(51,65,85,0.3)'));
 
       const activeIds = getActiveIds();
       activeIds.forEach(id => {
@@ -1592,57 +1592,57 @@
       if (camPos.y > 0) {
         solidPolys.push(makeQuad([{x:133,y:0,z:0},{x:770,y:0,z:0},{x:770,y:0,z:240},{x:133,y:0,z:240}], {x:0,y:1,z:0}, '#f1f5f9', 1, 'rgba(100,116,139,0.25)'));
         addBoxQuads(solidPolys, 511, 0, 228, 745, 75, 240, '#e2e8f0', camPos, { skip: ['nw', 'top'] });
-        addBoxQuads(solidPolys, 133, 0, 218, 443, 186, 240, '#e2e8f0', camPos, { skip: ['nw', 'top'] });
+        addBoxQuads(solidPolys, 133, 0, 218, 443, 151, 240, '#e2e8f0', camPos, { skip: ['nw', 'top'] });
       }
-      if (camPos.y > 75) {
-        solidPolys.push(makeQuad([{x:0,y:75,z:0},{x:133,y:75,z:0},{x:133,y:75,z:225},{x:0,y:75,z:225}], {x:0,y:1,z:0}, '#f1f5f9', 1, 'rgba(100,116,139,0.25)'));
+      if (camPos.y > 71) {
+        solidPolys.push(makeQuad([{x:0,y:71,z:0},{x:133,y:71,z:0},{x:133,y:71,z:225},{x:0,y:71,z:225}], {x:0,y:1,z:0}, '#f1f5f9', 1, 'rgba(100,116,139,0.25)'));
       }
       if (camPos.x > 133) {
-        solidPolys.push(makeQuad([{x:133,y:75,z:0},{x:133,y:0,z:0},{x:133,y:0,z:240},{x:133,y:75,z:240}], {x:1,y:0,z:0}, '#e8edf2', 1, 'rgba(100,116,139,0.25)'));
+        solidPolys.push(makeQuad([{x:133,y:71,z:0},{x:133,y:0,z:0},{x:133,y:0,z:240},{x:133,y:71,z:240}], {x:1,y:0,z:0}, '#e8edf2', 1, 'rgba(100,116,139,0.25)'));
       }
-      if (camPos.y < 320) {
-        solidPolys.push(makeQuad([{x:692,y:320,z:0},{x:404,y:320,z:0},{x:404,y:320,z:240},{x:692,y:320,z:240}], {x:0,y:-1,z:0}, '#5c493e', 1, 'rgba(30,20,15,0.3)'));
-        addBoxQuads(solidPolys, 404, 290, 205, 692, 320, 240, '#e2e8f0', camPos, { skip: ['se', 'top'] });
-        addBoxQuads(solidPolys, 414, 318, 22, 436, 320, 34, '#f59e0b', camPos, { skip: ['se'] });
+      if (camPos.y < 295) {
+        solidPolys.push(makeQuad([{x:692,y:295,z:0},{x:404,y:295,z:0},{x:404,y:295,z:240},{x:692,y:295,z:240}], {x:0,y:-1,z:0}, '#5c493e', 1, 'rgba(30,20,15,0.3)'));
+        addBoxQuads(solidPolys, 404, 265, 205, 692, 295, 240, '#e2e8f0', camPos, { skip: ['se', 'top'] });
+        addBoxQuads(solidPolys, 414, 293, 22, 436, 295, 34, '#f59e0b', camPos, { skip: ['se'] });
       }
       if (camPos.x > 0) {
-        solidPolys.push(makeQuad([{x:0,y:186,z:0},{x:0,y:75,z:0},{x:0,y:75,z:225},{x:0,y:186,z:225}], {x:1,y:0,z:0}, '#e2e8f0', 1, 'rgba(100,116,139,0.25)'));
-        addBoxQuads(solidPolys, 0, 96, 0, 4, 168, 205, '#475569', camPos, { skip: ['sw'], label: '玄関ドア' });
+        solidPolys.push(makeQuad([{x:0,y:151,z:0},{x:0,y:71,z:0},{x:0,y:71,z:225},{x:0,y:151,z:225}], {x:1,y:0,z:0}, '#e2e8f0', 1, 'rgba(100,116,139,0.25)'));
+        addBoxQuads(solidPolys, 0, 75, 0, 4, 147, 205, '#475569', camPos, { skip: ['sw'], label: '玄関ドア' });
       }
 
-      // Open SIC Alcove (x: 29..100, y: 186..258, h: 208cm — NO DOOR!)
+      // Open SIC Alcove (x: 29..100, y: 151..223, h: 208cm — NO DOOR!)
       if (camPos.x > 29) {
-        solidPolys.push(makeQuad([{x:29,y:258,z:0},{x:29,y:186,z:0},{x:29,y:186,z:208},{x:29,y:258,z:208}], {x:1,y:0,z:0}, '#f1f5f9', 1, 'rgba(100,116,139,0.25)'));
+        solidPolys.push(makeQuad([{x:29,y:223,z:0},{x:29,y:151,z:0},{x:29,y:151,z:208},{x:29,y:223,z:208}], {x:1,y:0,z:0}, '#f1f5f9', 1, 'rgba(100,116,139,0.25)'));
       }
       if (camPos.x < 100) {
-        solidPolys.push(makeQuad([{x:100,y:186,z:0},{x:100,y:258,z:0},{x:100,y:258,z:208},{x:100,y:186,z:208}], {x:-1,y:0,z:0}, '#e8edf2', 1, 'rgba(100,116,139,0.25)'));
+        solidPolys.push(makeQuad([{x:100,y:151,z:0},{x:100,y:223,z:0},{x:100,y:223,z:208},{x:100,y:151,z:208}], {x:-1,y:0,z:0}, '#e8edf2', 1, 'rgba(100,116,139,0.25)'));
       }
-      if (camPos.y < 258) {
-        solidPolys.push(makeQuad([{x:100,y:258,z:0},{x:29,y:258,z:0},{x:29,y:258,z:208},{x:100,y:258,z:208}], {x:0,y:-1,z:0}, '#f8fafc', 1, 'rgba(100,116,139,0.25)'));
+      if (camPos.y < 223) {
+        solidPolys.push(makeQuad([{x:100,y:223,z:0},{x:29,y:223,z:0},{x:29,y:223,z:208},{x:100,y:223,z:208}], {x:0,y:-1,z:0}, '#f8fafc', 1, 'rgba(100,116,139,0.25)'));
       }
       if (camPos.z < 208) {
-        solidPolys.push(makeQuad([{x:29,y:186,z:208},{x:100,y:186,z:208},{x:100,y:258,z:208},{x:29,y:258,z:208}], {x:0,y:0,z:-1}, '#e2e8f0', 1, 'rgba(100,116,139,0.2)'));
+        solidPolys.push(makeQuad([{x:29,y:151,z:208},{x:100,y:151,z:208},{x:100,y:223,z:208},{x:29,y:223,z:208}], {x:0,y:0,z:-1}, '#e2e8f0', 1, 'rgba(100,116,139,0.2)'));
       }
       // Header trim above SIC opening (z: 208..225) & entrance side wall (0..29)
-      if (camPos.y < 186) {
-        solidPolys.push(makeQuad([{x:29,y:186,z:0},{x:0,y:186,z:0},{x:0,y:186,z:225},{x:29,y:186,z:225}], {x:0,y:-1,z:0}, '#f1f5f9', 1, 'rgba(100,116,139,0.25)'));
-        solidPolys.push(makeQuad([{x:100,y:186,z:208},{x:29,y:186,z:208},{x:29,y:186,z:225},{x:100,y:186,z:225}], {x:0,y:-1,z:0}, '#e2e8f0', 1, 'rgba(100,116,139,0.25)'));
+      if (camPos.y < 151) {
+        solidPolys.push(makeQuad([{x:29,y:151,z:0},{x:0,y:151,z:0},{x:0,y:151,z:225},{x:29,y:151,z:225}], {x:0,y:-1,z:0}, '#f1f5f9', 1, 'rgba(100,116,139,0.25)'));
+        solidPolys.push(makeQuad([{x:100,y:151,z:208},{x:29,y:151,z:208},{x:29,y:151,z:225},{x:100,y:151,z:225}], {x:0,y:-1,z:0}, '#e2e8f0', 1, 'rgba(100,116,139,0.25)'));
       }
       if (sicShelvesVisible) {
-        // 4 movable shelves (depth 45cm: y=213..257) & side rails
-        addBoxQuads(solidPolys, 30, 225, 15, 32, 228, 195, '#94a3b8', camPos);
-        addBoxQuads(solidPolys, 97, 225, 15, 99, 228, 195, '#94a3b8', camPos);
+        // 4 movable shelves (depth 45cm: y=178..222) & side rails
+        addBoxQuads(solidPolys, 30, 190, 15, 32, 193, 195, '#94a3b8', camPos);
+        addBoxQuads(solidPolys, 97, 190, 15, 99, 193, 195, '#94a3b8', camPos);
         [40, 80, 120, 160].forEach(sz => {
-          addBoxQuads(solidPolys, 30, 213, sz, 99, 257, sz + 2.5, '#f8fafc', camPos, { stroke: 'rgba(100,116,139,0.35)' });
+          addBoxQuads(solidPolys, 30, 178, sz, 99, 222, sz + 2.5, '#f8fafc', camPos, { stroke: 'rgba(100,116,139,0.35)' });
         });
       }
 
-      addBoxQuads(solidPolys, 100, 186, 0, 264, 320, 240, '#e2e8f0', camPos, { label: '洗面・トイレ', faceColors: { nw: '#f1f5f9' } });
-      addBoxQuads(solidPolys, 264, 186, 0, 404, 320, 240, '#dbe4ee', camPos, { label: '浴室', faceColors: { nw: '#f1f5f9', ne: '#f1f5f9' } });
+      addBoxQuads(solidPolys, 100, 151, 0, 264, 295, 240, '#e2e8f0', camPos, { label: '洗面・トイレ', faceColors: { nw: '#f1f5f9' } });
+      addBoxQuads(solidPolys, 264, 151, 0, 404, 295, 240, '#dbe4ee', camPos, { label: '浴室', faceColors: { nw: '#f1f5f9', ne: '#f1f5f9' } });
 
       addBoxQuads(solidPolys, 136, 6, 0, 196, 66, 88, '#f8fafc', camPos, { label: '洗濯機(W)', stroke: '#64748b' });
-      addBoxQuads(solidPolys, 197, 0, 0, 201, 75, 240, '#e2e8f0', camPos);
-      addBoxQuads(solidPolys, 197, 75, 205, 201, 186, 240, '#e2e8f0', camPos);
+      addBoxQuads(solidPolys, 197, 0, 0, 201, 74, 240, '#e2e8f0', camPos);
+      addBoxQuads(solidPolys, 197, 74, 205, 201, 151, 240, '#e2e8f0', camPos);
 
       addBoxQuads(solidPolys, 203, 2, 0, 270, 70, 2, '#94a3b8', camPos, { label: 'R置場' });
       addBoxQuads(solidPolys, 273, 0, 0, 443, 65, 85, '#786252', camPos, { label: 'キッチン', faceColors: { top: '#f8fafc' } });
@@ -1652,19 +1652,19 @@
 
       addBoxQuads(solidPolys, 443, 0, 0, 511, 75, 216, '#cbd5e1', camPos, { label: 'クローゼット', faceColors: { se: '#e2e8f0' } });
       addBoxQuads(solidPolys, 443, 0, 216, 511, 75, 240, '#e2e8f0', camPos);
-      addBoxQuads(solidPolys, 692, 274, 0, 770, 320, 240, '#d6dce5', camPos, { label: '柱(78×46)' });
+      addBoxQuads(solidPolys, 692, 249, 0, 770, 295, 240, '#d6dce5', camPos, { label: '柱(78×46)' });
       addBoxQuads(solidPolys, 745, 0, 0, 770, 27, 240, '#d6dce5', camPos, { label: '小柱' });
       addBoxQuads(solidPolys, 743, 4, 22, 745, 24, 34, '#f59e0b', camPos, { skip: ['ne'] });
 
       if (camPos.x < 770) {
-        addBoxQuads(solidPolys, 752, 0, 200, 770, 320, 240, '#e2e8f0', camPos, { skip: ['ne', 'top'] });
-        solidPolys.push(makeQuad([{x:770,y:27,z:0},{x:770,y:53,z:0},{x:770,y:53,z:200},{x:770,y:27,z:200}], {x:-1,y:0,z:0}, '#e8edf2', 1, 'rgba(100,116,139,0.2)'));
-        solidPolys.push(makeQuad([{x:770,y:248,z:0},{x:770,y:274,z:0},{x:770,y:274,z:200},{x:770,y:248,z:200}], {x:-1,y:0,z:0}, '#e8edf2', 1, 'rgba(100,116,139,0.2)'));
-        addBoxQuads(solidPolys, 730, 150, 200, 752, 230, 228, '#f8fafc', camPos, { stroke: '#0284c7' });
-        glassPolys.push(makeQuad([{x:768,y:53,z:2},{x:768,y:248,z:2},{x:768,y:248,z:200},{x:768,y:53,z:200}], {x:-1,y:0,z:0}, 'rgba(125,211,252,0.24)', 0.24, '#0284c7'));
+        addBoxQuads(solidPolys, 752, 0, 200, 770, 295, 240, '#e2e8f0', camPos, { skip: ['ne', 'top'] });
+        solidPolys.push(makeQuad([{x:770,y:27,z:0},{x:770,y:40,z:0},{x:770,y:40,z:200},{x:770,y:27,z:200}], {x:-1,y:0,z:0}, '#e8edf2', 1, 'rgba(100,116,139,0.2)'));
+        solidPolys.push(makeQuad([{x:770,y:235,z:0},{x:770,y:249,z:0},{x:770,y:249,z:200},{x:770,y:235,z:200}], {x:-1,y:0,z:0}, '#e8edf2', 1, 'rgba(100,116,139,0.2)'));
+        addBoxQuads(solidPolys, 730, 138, 200, 752, 218, 228, '#f8fafc', camPos, { stroke: '#0284c7' });
+        glassPolys.push(makeQuad([{x:768,y:40,z:2},{x:768,y:235,z:2},{x:768,y:235,z:200},{x:768,y:40,z:200}], {x:-1,y:0,z:0}, 'rgba(125,211,252,0.24)', 0.24, '#0284c7'));
       }
 
-      glassPolys.push(makeQuad([{x:908,y:0,z:0},{x:908,y:320,z:0},{x:908,y:320,z:110},{x:908,y:0,z:110}], {x:-1,y:0,z:0}, 'rgba(56,189,248,0.16)', 0.16, '#475569'));
+      glassPolys.push(makeQuad([{x:908,y:0,z:0},{x:908,y:295,z:0},{x:908,y:295,z:110},{x:908,y:0,z:110}], {x:-1,y:0,z:0}, 'rgba(56,189,248,0.16)', 0.16, '#475569'));
 
       activeIds.forEach(id => {
         const it = state[id];
