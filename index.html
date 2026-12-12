@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D/2D ルームレイアウトシミュレーター</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --foreground: #0f172a;
+      --card: #ffffff;
+      --card-border: #e2e8f0;
+      --border: #cbd5e1;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --muted-foreground: #64748b;
+      --error: #ef4444;
+      --warning: #f59e0b;
+      --success: #10b981;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0f172a;
+        --foreground: #f8fafc;
+        --card: #1e293b;
+        --card-border: #334155;
+        --border: #475569;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --secondary: #334155;
+        --muted-foreground: #94a3b8;
+        --error: #f87171;
+        --warning: #fbbf24;
+        --success: #34d399;
+      }
+    }
+    svg text { user-select: none; -webkit-user-select: none; }
+    html, body { overscroll-behavior: none; overflow-x: hidden; }
+    #floorplan, canvas { touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+    .furniture-group { cursor: grab; touch-action: none; }
+    .furniture-group:active { cursor: grabbing; }
+    .rotate-handle { cursor: pointer; touch-action: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-1.5 sm:p-2 m-0">
+  <div class="max-w-5xl mx-auto py-0.5 space-y-1.5">
+    <!-- Top Controls (Compact 2-row on mobile) -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 pb-1 border-b border-[var(--card-border)] text-xs">
+      <div class="flex items-center justify-between sm:justify-start gap-1 flex-nowrap overflow-x-auto no-scrollbar">
+        <div class="inline-flex rounded border border-[var(--border)] overflow-hidden shrink-0">
+          <button id="mode-3d" onclick="setViewMode('3d')" class="px-2 py-1 sm:py-0.5 bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">3D</button>
+          <button id="mode-2d" onclick="setViewMode('2d')" class="px-2 py-1 sm:py-0.5 bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">2D編集</button>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btn-preset-c" onclick="applyPreset('c')" class="px-1.5 py-1 sm:py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">案C(最新)</button>
+          <button id="btn-preset-a" onclick="applyPreset('a')" class="px-1.5 py-1 sm:py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">案A(壁向)</button>
+          <button id="btn-preset-b" onclick="applyPreset('b')" class="px-1.5 py-1 sm:py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">案B(ソファ有)</button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+        <label class="flex items-center gap-1 text-[var(--muted-foreground)] shrink-0">
+          机:
+          <select id="desk-type" onchange="setDeskType(this.value)" class="px-1 py-1 sm:py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] text-xs cursor-pointer">
+            <option value="lshape" selected>L字(140×100)</option>
+            <option value="rect">標準(140×60)</option>
+          </select>
+        </label>
+        <button id="btn-top-flip" onclick="flipDeskTop()" class="px-1.5 py-1 sm:py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer shrink-0">⇄ 反転</button>
+        <label class="flex items-center gap-1 text-[var(--muted-foreground)] shrink-0">
+          CB:
+          <select id="cb-count" onchange="setCbCount(this.value)" class="px-1 py-1 sm:py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] text-xs cursor-pointer">
+            <option value="2">2個</option>
+            <option value="3" selected>3個</option>
+          </select>
+        </label>
+        <button id="btn-sic-shelves" onclick="toggleSicShelves()" class="px-1.5 py-1 sm:py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer shrink-0">SIC棚: あり</button>
+        <button id="btn-share-url" onclick="copyShareUrl()" class="px-2 py-1 sm:py-0.5 rounded border border-[var(--primary)] bg-[var(--primary)]/10 text-[var(--primary)] font-semibold hover:bg-[var(--primary)]/20 cursor-pointer shrink-0">🔗 共有</button>
+      </div>
+    </div>
+
+    <!-- Toast notification -->
+    <div id="share-toast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-3 py-2 rounded-md bg-slate-900/95 text-white text-xs shadow-lg pointer-events-none whitespace-nowrap"></div>
+
+    <!-- 3D VIEW CONTAINER -->
+    <div id="view-3d-wrap" class="space-y-1.5">
+      <div class="relative w-full rounded-md border border-[var(--card-border)] bg-[var(--card)] overflow-hidden">
+        <canvas id="canvas3d" width="880" height="380" class="w-full h-auto block cursor-grab active:cursor-grabbing" style="max-height: 360px;"></canvas>
+        <div class="absolute top-2 left-2 right-12 flex flex-wrap gap-1 text-[11px]">
+          <button onclick="setCamPreset('bird')" class="px-2 py-1 sm:py-0.5 rounded bg-[var(--card)]/90 border border-[var(--border)] hover:bg-[var(--secondary)] cursor-pointer shadow-sm">鳥瞰(全体)</button>
+          <button onclick="setCamPreset('sic')" class="px-2 py-1 sm:py-0.5 rounded bg-[var(--card)]/95 border border-[var(--primary)] font-semibold hover:bg-[var(--secondary)] cursor-pointer shadow-sm">玄関・SIC</button>
+          <button onclick="setCamPreset('kitchen')" class="px-2 py-1 sm:py-0.5 rounded bg-[var(--card)]/90 border border-[var(--border)] hover:bg-[var(--secondary)] cursor-pointer shadow-sm">キッチン廊下</button>
+          <button onclick="setCamPreset('photo25')" class="px-2 py-1 sm:py-0.5 rounded bg-[var(--card)]/90 border border-[var(--border)] hover:bg-[var(--secondary)] cursor-pointer shadow-sm">部屋中央→窓</button>
+          <button onclick="setCamPreset('photo26')" class="px-2 py-1 sm:py-0.5 rounded bg-[var(--card)]/90 border border-[var(--border)] hover:bg-[var(--secondary)] cursor-pointer shadow-sm">窓→廊下</button>
+          <button onclick="setCamPreset('desk')" class="px-2 py-1 sm:py-0.5 rounded bg-[var(--card)]/90 border border-[var(--border)] hover:bg-[var(--secondary)] cursor-pointer shadow-sm">デスク着席</button>
+        </div>
+        <!-- Mobile & Desktop Quick Zoom Buttons -->
+        <div class="absolute top-2 right-2 flex flex-col gap-1">
+          <button onclick="zoom3D(-75)" aria-label="拡大" class="w-8 h-8 sm:w-7 sm:h-7 rounded bg-[var(--card)]/95 border border-[var(--border)] hover:bg-[var(--secondary)] font-bold text-sm flex items-center justify-center shadow-sm cursor-pointer">＋</button>
+          <button onclick="zoom3D(75)" aria-label="縮小" class="w-8 h-8 sm:w-7 sm:h-7 rounded bg-[var(--card)]/95 border border-[var(--border)] hover:bg-[var(--secondary)] font-bold text-sm flex items-center justify-center shadow-sm cursor-pointer">－</button>
+        </div>
+        <div class="hidden sm:block absolute bottom-1.5 right-2 text-[11px] px-1.5 py-0.5 rounded bg-[var(--card)]/85 text-[var(--muted-foreground)] pointer-events-none">
+          ドラッグで回転 ・ ホイールで拡大縮小 ・ Shift+ドラッグで移動
+        </div>
+      </div>
+
+      <!-- 3D Bottom Touch D-Pad Controller -->
+      <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-md border border-[var(--card-border)] bg-[var(--card)] select-none">
+        <div class="flex flex-col gap-1.5">
+          <div class="inline-flex rounded border border-[var(--border)] overflow-hidden text-xs">
+            <button id="dpad3d-mode-rot" onclick="setDpad3dMode('rot')" class="px-2.5 py-1.5 bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">視点回転</button>
+            <button id="dpad3d-mode-pan" onclick="setDpad3dMode('pan')" class="px-2.5 py-1.5 bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">平行移動</button>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs">
+            <button onpointerdown="startHold(() => zoom3D(-45))" onpointerup="stopHold()" onpointerleave="stopHold()" onpointercancel="stopHold()" class="px-3 py-1.5 rounded border border-[var(--border)] bg-[var(--secondary)] active:bg-[var(--primary)] active:text-[var(--primary-foreground)] font-bold cursor-pointer">＋ 拡大</button>
+            <button onpointerdown="startHold(() => zoom3D(45))" onpointerup="stopHold()" onpointerleave="stopHold()" onpointercancel="stopHold()" class="px-3 py-1.5 rounded border border-[var(--border)] bg-[var(--secondary)] active:bg-[var(--primary)] active:text-[var(--primary-foreground)] font-bold cursor-pointer">－ 縮小</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1 w-32 shrink-0">
+          <div></div>
+          <button onpointerdown="startHold(() => nudge3D(0, -1))" onpointerup="stopHold()" onpointerleave="stopHold()" onpointercancel="stopHold()" aria-label="上" class="h-10 rounded border border-[var(--border)] bg-[var(--secondary)] active:bg-[var(--primary)] active:text-[var(--primary-foreground)] font-bold text-sm flex items-center justify-center cursor-pointer">▲</button>
+          <div></div>
+          <button onpointerdown="startHold(() => nudge3D(-1, 0))" onpointerup="stopHold()" onpointerleave="stopHold()" onpointercancel="stopHold()" aria-label="左" class="h-10 rounded border border-[var(--border)] bg-[var(--secondary)] active:bg-[var(--primary)] active:text-[var(--primary-foreground)] font-bold text-sm flex items-center justify-center cursor-pointer">◀</button>
+          <button onclick="setCamPreset('bird')" aria-label="リセット" class="h-10 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-[10px] font-medium flex items-center justify-center cursor-pointer">全体</button>
+          <button onpointerdown="startHold(() => nudge3D(1, 0))" onpointerup="stopHold()" onpointerleave="stopHold()" onpointercancel="stopHold()" aria-label="右" class="h-10 rounded border border-[var(--border)] bg-[var(--secondary)] active:bg-[var(--primary)] active:text-[var(--primary-foreground)] font-bold text-sm flex items-center justify-center cursor-pointer">▶</button>
+          <div></div>
+          <button onpointerdown="startHold(() => nudge3D(0, 1))" onpointerup="stopHold()" onpointerleave="stopHold()" onpointercancel="stopHold()" aria-label="下" class="h-10 rounded border border-[var(--border)] bg-[var(--secondary)] active:bg-[var(--primary)] active:text-[var(--primary-foreground)] font-bold text-sm flex items-center justify-center cursor-pointer">▼</button>
+          <div></div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)] px-1">
+        <span>実測厳密スケール(770×320cm)：ニッチ234cm / 南東壁288cm / 柱78×46cm / 柱間247cm / SIC開放(71×72cm)</span>
+        <span class="text-[var(--foreground)] font-medium">※2D編集が即座に3Dへ反映</span>
+      </div>
+    </div>
+
+    <!-- 2D VIEW CONTAINER -->
+    <div id="view-2d-wrap" class="hidden space-y-1.5">
+      <!-- 2D Zoom Tabs & Collision Status -->
+      <div class="flex items-center justify-between gap-2 flex-wrap text-xs">
+        <div class="inline-flex rounded border border-[var(--border)] overflow-hidden shrink-0">
+          <button id="zoom2d-all" onclick="setZoom2D('all')" class="px-2.5 py-1 bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">全体</button>
+          <button id="zoom2d-room" onclick="setZoom2D('room')" class="px-2.5 py-1 bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">洋室拡大</button>
+          <button id="zoom2d-sic" onclick="setZoom2D('sic')" class="px-2.5 py-1 bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">玄関・SIC拡大</button>
+        </div>
+        <div id="collision-status" class="font-medium"></div>
+      </div>
+
+      <div class="relative w-full rounded-md border border-[var(--card-border)] bg-[var(--card)] overflow-hidden">
+        <svg id="floorplan" viewBox="0 0 945 375" class="w-full h-auto block max-h-[245px] sm:max-h-[340px]">
+          <defs>
+            <pattern id="grid20" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="currentColor" stroke-opacity="0.06" stroke-width="0.8"/>
+            </pattern>
+            <pattern id="grid100" width="100" height="100" patternUnits="userSpaceOnUse">
+              <path d="M 100 0 L 0 0 0 100" fill="none" stroke="currentColor" stroke-opacity="0.13" stroke-width="1"/>
+            </pattern>
+            <pattern id="hatch" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="0" y2="8" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5" />
+            </pattern>
+          </defs>
+
+          <g transform="translate(15, 25)">
+            <!-- Grid across main unit (x: 133..770, y: 0..320) & SIC/Entrance -->
+            <rect x="0" y="75" width="133" height="111" fill="url(#grid20)" />
+            <rect x="29" y="186" width="71" height="72" fill="url(#grid20)" />
+            <rect x="133" y="0" width="637" height="320" fill="url(#grid20)" />
+            <rect x="133" y="0" width="637" height="320" fill="url(#grid100)" />
+
+            <!-- Entrance (x: 0..133, y: 75..186) -->
+            <rect x="0" y="75" width="133" height="111" fill="currentColor" fill-opacity="0.02" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/>
+            <text x="66" y="134" font-size="10.5" text-anchor="middle" fill="currentColor" fill-opacity="0.55">玄関</text>
+
+            <!-- SIC Open Alcove (x: 29..100, y: 186..258 -> 71x72cm, NO DOOR) -->
+            <rect x="29" y="186" width="71" height="72" fill="#fef3c7" fill-opacity="0.22" stroke="#d97706" stroke-opacity="0.5" stroke-dasharray="3,2" stroke-width="1.2"/>
+            <rect id="sic-shelf-2d" x="31" y="213" width="67" height="43" fill="none" stroke="#d97706" stroke-opacity="0.55" stroke-dasharray="2,2" stroke-width="1"/>
+            <text x="64" y="203" font-size="8.5" font-weight="600" text-anchor="middle" fill="#b45309">SIC開放</text>
+            <text x="64" y="214" font-size="7.5" text-anchor="middle" fill="#b45309">71×72</text>
+
+            <!-- W (x: 133..199, y: 0..186 -> 66x72cm alcove) -->
+            <rect x="133" y="0" width="66" height="186" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.4" stroke-dasharray="3,2"/>
+            <rect x="136" y="6" width="60" height="60" fill="none" stroke="currentColor" stroke-opacity="0.45"/>
+            <text x="166" y="39" font-size="9.5" font-weight="600" text-anchor="middle" fill="currentColor" fill-opacity="0.75">W(66×72)</text>
+
+            <!-- Corridor Door at x=199 -->
+            <line x1="199" y1="0" x2="199" y2="75" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.5"/>
+            <path d="M 199 77 L 274 77 A 75 75 0 0 1 199 152 Z" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.45"/>
+
+            <!-- Lavatory / Toilet (x: 100..264, y: 186..320 -> 164x134, flush with Bath!) -->
+            <rect x="100" y="186" width="164" height="134" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.5"/>
+            <text x="182" y="256" font-size="9.5" text-anchor="middle" fill="currentColor" fill-opacity="0.65">洗面・トイレ (134)</text>
+
+            <!-- Bath Room (x: 264..404, y: 186..320 -> 140x134cm exposed, ends at x=404!) -->
+            <rect x="264" y="186" width="140" height="134" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.5"/>
+            <text x="334" y="256" font-size="10" text-anchor="middle" fill="currentColor" fill-opacity="0.65">浴室 (壁134)</text>
+
+            <!-- Fridge R (x: 201..271, y: 0..71 -> 70x71cm) -->
+            <rect x="201" y="2" width="70" height="69" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-dasharray="3,2"/>
+            <text x="236" y="39" font-size="9.5" font-weight="600" text-anchor="middle" fill="currentColor" fill-opacity="0.65">R(70×71)</text>
+
+            <!-- Kitchen (x: 273..443, y: 0..65 -> 170x65cm) -->
+            <rect x="273" y="0" width="170" height="65" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.5"/>
+            <text x="358" y="36" font-size="9.5" text-anchor="middle" fill="currentColor" fill-opacity="0.7">キッチン</text>
+
+            <!-- Closet (x: 443..511, y: 0..75 -> outer 68x75, inner 58x70) -->
+            <rect x="443" y="0" width="68" height="75" fill="url(#hatch)" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.5"/>
+            <text x="477" y="40" font-size="8" font-weight="600" text-anchor="middle" fill="currentColor" fill-opacity="0.8">ｸﾛｰｾﾞｯﾄ</text>
+            <path d="M 443 75 A 34 34 0 0 0 477 109 L 477 75" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.35" stroke-dasharray="3,3"/>
+            <path d="M 511 75 A 34 34 0 0 1 477 109 L 477 75" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.35" stroke-dasharray="3,3"/>
+
+            <!-- NW Niche (x: 511..745 -> 234cm measured!) -->
+            <rect x="511" y="0" width="234" height="75" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.15" stroke-dasharray="4,4"/>
+            <text x="628" y="20" font-size="8.5" text-anchor="middle" fill="currentColor" fill-opacity="0.5">ニッチ壁 (実測 234cm / H:228cm)</text>
+
+            <!-- Small Pillar NW-NE (x: 745..770, y: 0..27 -> 25x27cm matching floorplan!) -->
+            <rect x="745" y="0" width="25" height="27" fill="url(#hatch)" stroke="currentColor" stroke-opacity="0.75" stroke-width="1.8"/>
+            <text x="757.5" y="16.5" font-size="7" font-weight="600" text-anchor="middle" fill="currentColor" fill-opacity="0.85">小柱</text>
+
+            <!-- Structural Pillar SE (x: 692..770, y: 274..320 -> 78x46cm measured!) -->
+            <rect x="692" y="274" width="78" height="46" fill="url(#hatch)" stroke="currentColor" stroke-opacity="0.75" stroke-width="2"/>
+            <text x="731" y="300" font-size="9.5" font-weight="600" text-anchor="middle" fill="currentColor" fill-opacity="0.85">柱 (78×46)</text>
+
+            <!-- SE Accent Wall (x: 404..692 -> 288cm measured!) -->
+            <line x1="404" y1="320" x2="692" y2="320" stroke="#6366f1" stroke-width="4" stroke-opacity="0.6"/>
+            <text x="548" y="336" font-size="9" text-anchor="middle" fill="currentColor" fill-opacity="0.65">南東アクセントウォール (実測 288cm)</text>
+
+            <!-- Outlets (Confirmed from photos: NW small pillar left/corridor-facing face!) -->
+            <rect x="741" y="4" width="5" height="20" fill="#f59e0b"/>
+            <text x="738" y="17" font-size="7" font-weight="600" text-anchor="end" fill="#d97706">2口+TV</text>
+            <rect x="414" y="314" width="22" height="6" fill="#f59e0b"/>
+            <text x="425" y="336" font-size="7.5" font-weight="600" text-anchor="middle" fill="#d97706">3口+LAN</text>
+
+            <!-- Balcony (x: 770..910, y: 0..320) -->
+            <rect x="770" y="0" width="140" height="320" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.25" stroke-dasharray="5,3"/>
+            <text x="840" y="160" font-size="10.5" text-anchor="middle" fill="currentColor" fill-opacity="0.55" transform="rotate(90, 840, 160)">バルコニー</text>
+
+            <!-- Window Glass (y: 53..248 -> 195cm rail, 26cm sleeve walls to both pillars) -->
+            <rect x="767" y="53" width="6" height="195" fill="#38bdf8" fill-opacity="0.55" stroke="#0284c7" stroke-width="1"/>
+            <rect x="748" y="150" width="18" height="80" rx="2" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2"/>
+            <text x="757" y="190" font-size="7.5" font-weight="700" text-anchor="middle" fill="#0369a1" transform="rotate(-90, 757, 190)">AC</text>
+
+            <!-- Outer Perimeter -->
+            <path d="M 0 75 L 133 75 L 133 0 L 770 0 L 770 320 L 100 320 L 100 258 L 29 258 L 29 186 L 0 186 Z" fill="none" stroke="currentColor" stroke-opacity="0.75" stroke-width="2.5"/>
+            <text x="430" y="-8" font-size="9.5" text-anchor="middle" fill="currentColor" fill-opacity="0.65">実測較正スケール：全長 770cm × 幅 320cm（ニッチ 234 / 南東壁 288 / 柱間 247 / 浴室・トイレ 134）</text>
+
+            <g id="rug-layer"></g>
+            <g id="furniture-layer"></g>
+            <g id="guide-layer" pointer-events="none"></g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- 2D Touch D-Pad Controller (Always directly below 2D map so it NEVER gets pushed off-screen!) -->
+      <div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-md border border-[var(--card-border)] bg-[var(--card)] select-none">
+        <div class="flex flex-col gap-1 text-xs min-w-0">
+          <div class="flex items-center gap-2 text-[var(--muted-foreground)]">
+            <span class="truncate">選択: <strong id="dpad2d-target-label" class="text-[var(--foreground)]">未選択</strong></span>
+            <label class="flex items-center gap-1 shrink-0 cursor-pointer" title="ON: 5cm単位で移動・吸着 / OFF: 1cm単位で微調整">
+              <input id="snap-toggle" type="checkbox" checked onchange="updateSnapStepLabel()" class="w-3.5 h-3.5 accent-[var(--primary)]" /><span>5cm刻み</span>
+            </label>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button onclick="ensureSelected2D(); rotateSelected()" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--secondary)] active:bg-[var(--primary)] active:text-[var(--primary-foreground)] font-medium cursor-pointer">↻ 90°回転</button>
+            <button onclick="flipDeskTop()" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--secondary)] active:bg-[var(--primary)] active:text-[var(--primary-foreground)] font-medium cursor-pointer">⇄ L字反転</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1 w-28 sm:w-32 shrink-0">
+          <div></div>
+          <button onpointerdown="startHold(() => nudge2D(0, -1))" onpointerup="stopHold()" onpointerleave="stopHold()" onpointercancel="stopHold()" aria-label="上へ移動" class="h-8 sm:h-10 rounded border border-[var(--border)] bg-[var(--secondary)] active:bg-[var(--primary)] active:text-[var(--primary-foreground)] font-bold text-xs sm:text-sm flex items-center justify-center cursor-pointer">▲</button>
+          <div></div>
+          <button onpointerdown="startHold(() => nudge2D(-1, 0))" onpointerup="stopHold()" onpointerleave="stopHold()" onpointercancel="stopHold()" aria-label="左へ移動" class="h-8 sm:h-10 rounded border border-[var(--border)] bg-[var(--secondary)] active:bg-[var(--primary)] active:text-[var(--primary-foreground)] font-bold text-xs sm:text-sm flex items-center justify-center cursor-pointer">◀</button>
+          <div id="dpad2d-step-label" class="h-8 sm:h-10 rounded border border-[var(--card-border)] bg-[var(--background)] text-[10px] text-[var(--muted-foreground)] flex items-center justify-center">5cm</div>
+          <button onpointerdown="startHold(() => nudge2D(1, 0))" onpointerup="stopHold()" onpointerleave="stopHold()" onpointercancel="stopHold()" aria-label="右へ移動" class="h-8 sm:h-10 rounded border border-[var(--border)] bg-[var(--secondary)] active:bg-[var(--primary)] active:text-[var(--primary-foreground)] font-bold text-xs sm:text-sm flex items-center justify-center cursor-pointer">▶</button>
+          <div></div>
+          <button onpointerdown="startHold(() => nudge2D(0, 1))" onpointerup="stopHold()" onpointerleave="stopHold()" onpointercancel="stopHold()" aria-label="下へ移動" class="h-8 sm:h-10 rounded border border-[var(--border)] bg-[var(--secondary)] active:bg-[var(--primary)] active:text-[var(--primary-foreground)] font-bold text-xs sm:text-sm flex items-center justify-center cursor-pointer">▼</button>
+          <div></div>
+        </div>
+      </div>
+
+      <!-- Touch-friendly Inspector Card -->
+      <div id="inspector-bar" class="text-[11px] sm:text-xs px-2 py-1.5 rounded-md bg-[var(--card)] border border-[var(--card-border)] text-[var(--muted-foreground)]">
+        <span>家具をタップでサイズ変更・名前変更・複製・隠す・削除・SIC配置</span>
+      </div>
+
+      <!-- Horizontal scrollable Add Furniture bar on mobile (Custom named item first on left!) -->
+      <div class="flex items-center gap-1.5 text-xs">
+        <span class="text-[var(--muted-foreground)] font-medium shrink-0">追加:</span>
+        <div class="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 flex-1">
+          <button onclick="addExtra('custom')" class="px-2 py-1 sm:px-1.5 sm:py-0.5 rounded border border-[var(--primary)] bg-[var(--primary)]/10 text-[var(--primary)] font-semibold hover:bg-[var(--primary)]/20 cursor-pointer shrink-0">+ 自由家具(名前入力)</button>
+          <button onclick="addExtra('wardrobe')" class="px-2 py-1 sm:px-1.5 sm:py-0.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer shrink-0">+ ラック/ワードローブ</button>
+          <button onclick="addExtra('cb')" class="px-2 py-1 sm:px-1.5 sm:py-0.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer shrink-0">+ カラーボックス</button>
+          <button onclick="addExtra('shelf')" class="px-2 py-1 sm:px-1.5 sm:py-0.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer shrink-0">+ 棚/チェスト</button>
+          <button onclick="addExtra('sofa')" class="px-2 py-1 sm:px-1.5 sm:py-0.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer shrink-0">+ 1Pソファ</button>
+          <button onclick="addExtra('table')" class="px-2 py-1 sm:px-1.5 sm:py-0.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer shrink-0">+ ローテーブル</button>
+          <button onclick="addExtra('rug')" class="px-2 py-1 sm:px-1.5 sm:py-0.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer shrink-0">+ ラグ</button>
+          <button onclick="addExtra('mirror')" class="px-2 py-1 sm:px-1.5 sm:py-0.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer shrink-0">+ 姿見</button>
+          <button onclick="addExtra('purifier')" class="px-2 py-1 sm:px-1.5 sm:py-0.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer shrink-0">+ 空気清浄機</button>
+        </div>
+      </div>
+
+      <!-- Hidden items restore bar (single horizontal scrollable row when items are hidden) -->
+      <div id="hidden-items-bar" class="hidden flex items-center gap-1 flex-nowrap overflow-x-auto no-scrollbar text-[11px] px-2 py-1 rounded bg-[var(--secondary)] border border-[var(--card-border)]"></div>
+    </div>
+  </div>
+
+  <script>
+    const NS = "http://www.w3.org/2000/svg";
+    const STORAGE_KEY = "room_layout_sim_save_v1";
+    const ROOM = { xMin: 0, xMax: 770, yMin: 0, yMax: 320 };
+    const OBSTACLES = [
+      { id: 'ext_nw',   name: '玄関脇外壁',   x: 0,   y: 0,   w: 133, h: 75  },
+      { id: 'ext_sw1',  name: 'SIC脇外壁',    x: 0,   y: 186, w: 29,  h: 134 },
+      { id: 'ext_sw2',  name: 'SIC奥外壁',    x: 29,  y: 258, w: 71,  h: 62  },
+      { id: 'wash',     name: '洗濯機置場(W)',x: 133, y: 0,   w: 66,  h: 72  },
+      { id: 'lavatory', name: '洗面・トイレ', x: 100, y: 186, w: 164, h: 134 },
+      { id: 'bath',     name: '浴室',         x: 264, y: 186, w: 140, h: 134 },
+      { id: 'fridge',   name: '冷蔵庫(R)',    x: 201, y: 0,   w: 70,  h: 71  },
+      { id: 'kitchen',  name: 'キッチン',     x: 273, y: 0,   w: 170, h: 65  },
+      { id: 'closet',   name: 'クローゼット', x: 443, y: 0,   w: 68,  h: 75  },
+      { id: 'pillar',   name: '構造柱',       x: 692, y: 274, w: 78,  h: 46  },
+      { id: 'pillar2',  name: '北西小柱',     x: 745, y: 0,   w: 25,  h: 27  }
+    ];
+    const CLOSET_SWING = { x: 443, y: 75, w: 68, h: 34 };
+    const SIC_BOUNDS = { xMin: 29, xMax: 100, yMin: 186, yMax: 258 };
+
+    let viewMode = '3d';
+    let cbCount = 3;
+    let deskType = 'lshape';
+    let selectedId = null;
+    let currentPreset = 'c';
+    let extraCounter = 0;
+    let sicShelvesVisible = true;
+    let zoom2DMode = 'all';
+    let inspectorCollapsed = false;
+
+    const EXTRA_TEMPLATES = {
+      wardrobe: { label: 'ラック/ワードローブ', short: 'ﾗｯｸ/ﾜｰﾄﾞﾛｰﾌﾞ', w: 80,  h: 45,  zH: 165, color: '#8b5cf6', fill: 'rgba(139,92,246,0.22)', type: 'wardrobe' },
+      cb:       { label: 'カラーボックス',     short: 'CB',           w: 42,  h: 29,  zH: 88,  color: '#f59e0b', fill: 'rgba(245,158,11,0.25)', type: 'cb' },
+      shelf:    { label: '棚・チェスト',       short: '棚/ﾁｪｽﾄ',     w: 60,  h: 40,  zH: 90,  color: '#6366f1', fill: 'rgba(99,102,241,0.22)', type: 'shelf' },
+      sofa:     { label: '1Pソファ',           short: 'ソファ',       w: 75,  h: 75,  zH: 74,  color: '#f97316', fill: 'rgba(249,115,22,0.22)', type: 'sofa' },
+      table:    { label: 'ローテーブル',       short: 'テーブル',     w: 90,  h: 45,  zH: 36,  color: '#14b8a6', fill: 'rgba(20,184,166,0.22)', type: 'table' },
+      rug:      { label: 'ラグ',               short: 'ラグ',         w: 130, h: 185, zH: 1,   color: '#ec4899', fill: 'rgba(236,72,153,0.11)', isFloor: true, type: 'rug' },
+      mirror:   { label: '姿見',               short: '姿見',         w: 40,  h: 30,  zH: 155, color: '#06b6d4', fill: 'rgba(6,182,212,0.24)', type: 'mirror' },
+      purifier: { label: '空気清浄機',         short: '清浄機',       w: 36,  h: 26,  zH: 60,  color: '#22c55e', fill: 'rgba(34,197,94,0.24)', type: 'purifier' },
+      custom:   { label: '自由ボックス',       short: '収納BOX',      w: 50,  h: 40,  zH: 80,  color: '#64748b', fill: 'rgba(100,116,139,0.24)', type: 'custom' }
+    };
+
+    const CORE_DEFS = {
+      bed:      { label: 'シングルベッド', short: 'ベッド',     w: 200, h: 100, zH: 42,  color: '#3b82f6', fill: 'rgba(59,130,246,0.22)', protected: true, type: 'bed' },
+      desk:     { label: 'L字デスク',      short: 'L字デスク',  w: 140, h: 100, zH: 72,  arm: 60, isL: true, flip: false, color: '#10b981', fill: 'rgba(16,185,129,0.22)', hasChair: true, protected: true, type: 'desk' },
+      wardrobe: { label: 'ハンガーラック', short: 'ﾊﾝｶﾞｰﾗｯｸ',  w: 80,  h: 45,  zH: 165, color: '#8b5cf6', fill: 'rgba(139,92,246,0.22)', type: 'wardrobe' },
+      cb1:      { label: 'カラーボックス1',short: 'CB1',        w: 42,  h: 29,  zH: 88,  color: '#f59e0b', fill: 'rgba(245,158,11,0.25)', type: 'cb' },
+      cb2:      { label: 'カラーボックス2',short: 'CB2',        w: 42,  h: 29,  zH: 88,  color: '#f59e0b', fill: 'rgba(245,158,11,0.25)', type: 'cb' },
+      cb3:      { label: 'カラーボックス3',short: 'CB3',        w: 42,  h: 29,  zH: 88,  color: '#f59e0b', fill: 'rgba(245,158,11,0.25)', type: 'cb' }
+    };
+
+    const PRESETS = {
+      a: {
+        lshape: {
+          desk:     { ...CORE_DEFS.desk, x: 603, y: 4,   rot: 180, flip: false },
+          wardrobe: { ...CORE_DEFS.wardrobe, x: 515, y: 4, rot: 0 },
+          bed:      { ...CORE_DEFS.bed, x: 488, y: 218, rot: 0 },
+          cb3:      { ...CORE_DEFS.cb3, x: 444, y: 276, rot: 90 },
+          cb1:      { ...CORE_DEFS.cb1, x: 692, y: 243, rot: 0 },
+          cb2:      { ...CORE_DEFS.cb2, x: 736, y: 210, rot: 90 }
+        },
+        rect: {
+          desk:     { ...CORE_DEFS.desk, label: '仕事用デスク', short: 'デスク', w: 140, h: 60, isL: false, x: 603, y: 4, rot: 180 },
+          wardrobe: { ...CORE_DEFS.wardrobe, x: 515, y: 4, rot: 0 },
+          bed:      { ...CORE_DEFS.bed, x: 488, y: 218, rot: 0 },
+          cb3:      { ...CORE_DEFS.cb3, x: 444, y: 276, rot: 90 },
+          cb1:      { ...CORE_DEFS.cb1, x: 692, y: 243, rot: 0 },
+          cb2:      { ...CORE_DEFS.cb2, x: 736, y: 210, rot: 90 }
+        }
+      },
+      b: {
+        lshape: {
+          rug_0:    { ...EXTRA_TEMPLATES.rug, x: 515, y: 130, rot: 90 },
+          desk:     { ...CORE_DEFS.desk, x: 643, y: 4,   rot: 270, flip: true },
+          wardrobe: { ...CORE_DEFS.wardrobe, x: 515, y: 4, rot: 0 },
+          bed:      { ...CORE_DEFS.bed, x: 408, y: 218, rot: 0 },
+          sofa_0:   { ...EXTRA_TEMPLATES.sofa, x: 614, y: 243, rot: 0 },
+          table_0:  { ...EXTRA_TEMPLATES.table, x: 575, y: 173, rot: 0 },
+          cb1:      { ...CORE_DEFS.cb1, x: 692, y: 243, rot: 0 },
+          cb2:      { ...CORE_DEFS.cb2, x: 736, y: 210, rot: 90 },
+          cb3:      { ...CORE_DEFS.cb3, x: 408, y: 173, rot: 90 }
+        },
+        rect: {
+          rug_0:    { ...EXTRA_TEMPLATES.rug, x: 515, y: 130, rot: 90 },
+          desk:     { ...CORE_DEFS.desk, label: '仕事用デスク', short: 'デスク', w: 140, h: 60, isL: false, x: 603, y: 4, rot: 180 },
+          wardrobe: { ...CORE_DEFS.wardrobe, x: 515, y: 4, rot: 0 },
+          bed:      { ...CORE_DEFS.bed, x: 408, y: 218, rot: 0 },
+          sofa_0:   { ...EXTRA_TEMPLATES.sofa, x: 614, y: 243, rot: 0 },
+          table_0:  { ...EXTRA_TEMPLATES.table, x: 575, y: 173, rot: 0 },
+          cb1:      { ...CORE_DEFS.cb1, x: 692, y: 243, rot: 0 },
+          cb2:      { ...CORE_DEFS.cb2, x: 736, y: 210, rot: 90 },
+          cb3:      { ...CORE_DEFS.cb3, x: 408, y: 173, rot: 90 }
+        }
+      },
+      c: {
+        lshape: {
+          rug_0:    { ...EXTRA_TEMPLATES.rug, label: 'ラグ (130×170)', w: 130, h: 170, x: 530, y: 40, rot: 0 },
+          desk:     { ...CORE_DEFS.desk, x: 406, y: 218, rot: 0, flip: false },
+          cb3:      { ...CORE_DEFS.cb3, x: 406, y: 186, rot: 0 },
+          wardrobe: { ...CORE_DEFS.wardrobe, x: 605, y: 272, rot: 0 },
+          bed:      { ...CORE_DEFS.bed, x: 645, y: 40, rot: 90 },
+          table_0:  { ...EXTRA_TEMPLATES.table, x: 575, y: 75, rot: 90 },
+          cb1:      { ...CORE_DEFS.cb1, x: 545, y: 4, rot: 0 },
+          cb2:      { ...CORE_DEFS.cb2, x: 590, y: 4, rot: 0 }
+        },
+        rect: {
+          rug_0:    { ...EXTRA_TEMPLATES.rug, label: 'ラグ (130×170)', w: 130, h: 170, x: 530, y: 40, rot: 0 },
+          desk:     { ...CORE_DEFS.desk, label: '仕事用デスク', short: 'デスク', w: 140, h: 60, isL: false, x: 406, y: 258, rot: 0 },
+          cb3:      { ...CORE_DEFS.cb3, x: 406, y: 186, rot: 0 },
+          wardrobe: { ...CORE_DEFS.wardrobe, x: 605, y: 272, rot: 0 },
+          bed:      { ...CORE_DEFS.bed, x: 645, y: 40, rot: 90 },
+          table_0:  { ...EXTRA_TEMPLATES.table, x: 575, y: 75, rot: 90 },
+          cb1:      { ...CORE_DEFS.cb1, x: 545, y: 4, rot: 0 },
+          cb2:      { ...CORE_DEFS.cb2, x: 590, y: 4, rot: 0 }
+        }
+      }
+    };
+
+    let state = {};
+
+    function getActiveIds() {
+      return Object.keys(state).filter(id => !(id === 'cb3' && cbCount < 3) && !state[id].hidden);
+    }
+
+    function encodeStatePayload() {
+      const payload = {
+        p: currentPreset,
+        d: deskType,
+        c: cbCount,
+        s: sicShelvesVisible ? 1 : 0,
+        e: extraCounter,
+        i: Object.fromEntries(Object.entries(state).map(([k, v]) => [k, {
+          l: v.label, sh: v.short, x: Math.round(v.x), y: Math.round(v.y),
+          w: v.w, h: v.h, z: v.zH ?? 80, r: v.rot || 0,
+          f: v.flip ? 1 : 0, cl: v.color, fl: v.fill, t: v.type,
+          L: v.isL ? 1 : 0, a: v.arm, hc: v.hasChair ? 1 : 0,
+          F: v.isFloor ? 1 : 0, P: v.protected ? 1 : 0, H: v.hidden ? 1 : 0
+        }]))
+      };
+      const bytes = new TextEncoder().encode(JSON.stringify(payload));
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeStatePayload(b64) {
+      const std = b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4);
+      const bin = atob(std);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const data = JSON.parse(new TextDecoder().decode(bytes));
+      if (!data || !data.i || typeof data.i !== 'object') return null;
+      const restored = {};
+      for (const [k, v] of Object.entries(data.i)) {
+        restored[k] = {
+          label: v.l, short: v.sh, x: v.x, y: v.y, w: v.w, h: v.h, zH: v.z,
+          rot: v.r || 0, flip: !!v.f, color: v.cl, fill: v.fl, type: v.t,
+          ...(v.L ? { isL: true, arm: v.a || 60 } : {}),
+          ...(v.hc ? { hasChair: true } : {}),
+          ...(v.F ? { isFloor: true } : {}),
+          ...(v.P ? { protected: true } : {}),
+          ...(v.H ? { hidden: true } : {})
+        };
+      }
+      return {
+        state: restored,
+        currentPreset: data.p || 'c',
+        deskType: data.d || 'lshape',
+        cbCount: data.c ?? 3,
+        sicShelvesVisible: data.s !== 0,
+        extraCounter: data.e || 0
+      };
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('share-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function copyShareUrl() {
+      try {
+        const encoded = encodeStatePayload();
+        const base = location.href.split('#')[0];
+        const shareUrl = `${base}#s=${encoded}`;
+        try { history.replaceState(null, '', `#s=${encoded}`); } catch (e) {}
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrl).then(() => {
+            showToast('共有URLをコピーしました！LINE等に貼って共有できます');
+          }).catch(() => fallbackCopy(shareUrl));
+        } else {
+          fallbackCopy(shareUrl);
+        }
+      } catch (e) {
+        showToast('共有URLの生成に失敗しました');
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      try { document.execCommand('copy'); showToast('共有URLをコピーしました！'); }
+      catch (e) { prompt('下のURLをコピーしてください:', text); }
+      document.body.removeChild(ta);
+    }
+
+    function saveLayoutState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          state, currentPreset, deskType, cbCount, sicShelvesVisible, extraCounter
+        }));
+      } catch (e) { /* ignore storage restrictions */ }
+      try {
+        if (location.protocol !== 'file:') {
+          const encoded = encodeStatePayload();
+          history.replaceState(null, '', `#s=${encoded}`);
+        }
+      } catch (e) { /* ignore history restrictions */ }
+    }
+
+    function applyLoadedData(data) {
+      state = data.state;
+      currentPreset = data.currentPreset || 'c';
+      deskType = data.deskType || 'lshape';
+      cbCount = data.cbCount ?? 3;
+      sicShelvesVisible = data.sicShelvesVisible ?? true;
+      extraCounter = data.extraCounter || 0;
+      const dtEl = document.getElementById('desk-type');
+      if (dtEl) dtEl.value = deskType;
+      const cbEl = document.getElementById('cb-count');
+      if (cbEl) cbEl.value = String(cbCount);
+      const sicBtn = document.getElementById('btn-sic-shelves');
+      if (sicBtn) sicBtn.textContent = sicShelvesVisible ? 'SIC棚: あり' : 'SIC棚: 外す';
+      const shelf2d = document.getElementById('sic-shelf-2d');
+      if (shelf2d) shelf2d.style.display = sicShelvesVisible ? 'block' : 'none';
+      updatePresetButtons();
+      render();
+      updateInspector();
+      if (viewMode === '3d') draw3D();
+    }
+
+    function loadLayoutState() {
+      // 1. Priority: URL hash (#s=...) from shared link (e.g. LINE)
+      try {
+        const m = location.hash.match(/#s=([A-Za-z0-9_-]+)/);
+        if (m && m[1]) {
+          const decoded = decodeStatePayload(m[1]);
+          if (decoded) {
+            applyLoadedData(decoded);
+            showToast('共有リンクからレイアウトを読み込みました');
+            return true;
+          }
+        }
+      } catch (e) { /* ignore malformed hash */ }
+      // 2. Fallback: localStorage auto-save
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (!data || !data.state || typeof data.state !== 'object') return false;
+        applyLoadedData(data);
+        return true;
+      } catch (e) { return false; }
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      document.getElementById('view-3d-wrap').classList.toggle('hidden', mode !== '3d');
+      document.getElementById('view-2d-wrap').classList.toggle('hidden', mode !== '2d');
+      document.getElementById('mode-3d').className = mode === '3d'
+        ? "px-2 py-1 sm:py-0.5 bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer"
+        : "px-2 py-1 sm:py-0.5 bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer";
+      document.getElementById('mode-2d').className = mode === '2d'
+        ? "px-2 py-1 sm:py-0.5 bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer"
+        : "px-2 py-1 sm:py-0.5 bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer";
+      if (mode === '3d') { resizeCanvas3D(); draw3D(); }
+    }
+
+    function setZoom2D(mode) {
+      zoom2DMode = mode;
+      const svgEl = document.getElementById('floorplan');
+      if (mode === 'all') svgEl.setAttribute('viewBox', '0 0 945 375');
+      else if (mode === 'room') svgEl.setAttribute('viewBox', '390 0 410 375');
+      else if (mode === 'sic') svgEl.setAttribute('viewBox', '0 40 310 270');
+
+      ['all', 'room', 'sic'].forEach(k => {
+        const btn = document.getElementById(`zoom2d-${k}`);
+        btn.className = k === mode
+          ? "px-2.5 py-1 bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer"
+          : "px-2.5 py-1 bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer";
+      });
+    }
+
+    function toggleSicShelves() {
+      sicShelvesVisible = !sicShelvesVisible;
+      const btn = document.getElementById('btn-sic-shelves');
+      btn.textContent = sicShelvesVisible ? 'SIC棚: あり' : 'SIC棚: 外す';
+      const shelf2d = document.getElementById('sic-shelf-2d');
+      if (shelf2d) shelf2d.style.display = sicShelvesVisible ? 'block' : 'none';
+      saveLayoutState();
+      if (viewMode === '3d') draw3D();
+    }
+
+    function getDims(id) {
+      const it = state[id];
+      const rot = it.rot % 180;
+      return rot === 0 ? { w: it.w, h: it.h } : { w: it.h, h: it.w };
+    }
+
+    function transformRect(r, W, H, rot, flip) {
+      let rx = flip ? (W - r.x - r.w) : r.x;
+      let ry = r.y, rw = r.w, rh = r.h;
+      const steps = ((rot % 360) + 360) % 360 / 90;
+      let curW = W, curH = H;
+      for (let i = 0; i < steps; i++) {
+        const nx = curH - (ry + rh);
+        const ny = rx;
+        const nw = rh;
+        const nh = rw;
+        rx = nx; ry = ny; rw = nw; rh = nh;
+        const tmp = curW; curW = curH; curH = tmp;
+      }
+      return { x: rx, y: ry, w: rw, h: rh };
+    }
+
+    function transformPoint(px, py, W, H, rot, flip) {
+      let x = flip ? (W - px) : px;
+      let y = py;
+      const steps = ((rot % 360) + 360) % 360 / 90;
+      let curW = W, curH = H;
+      for (let i = 0; i < steps; i++) {
+        const nx = curH - y;
+        const ny = x;
+        x = nx; y = ny;
+        const tmp = curW; curW = curH; curH = tmp;
+      }
+      return [x, y];
+    }
+
+    function getCollisionBoxes(id) {
+      const it = state[id];
+      if (!it.isL) {
+        const d = getDims(id);
+        return [{ x: it.x, y: it.y, w: d.w, h: d.h }];
+      }
+      const arm = Math.min(it.arm || 60, it.w - 20, it.h - 20);
+      const rMain = transformRect({ x: 0, y: it.h - arm, w: it.w, h: arm }, it.w, it.h, it.rot, it.flip);
+      const rWing = transformRect({ x: 0, y: 0, w: arm, h: it.h - arm }, it.w, it.h, it.rot, it.flip);
+      return [
+        { x: it.x + rMain.x, y: it.y + rMain.y, w: rMain.w, h: rMain.h },
+        { x: it.x + rWing.x, y: it.y + rWing.y, w: rWing.w, h: rWing.h }
+      ];
+    }
+
+    function applyPreset(key) {
+      currentPreset = key;
+      state = JSON.parse(JSON.stringify(PRESETS[key][deskType]));
+      selectedId = null;
+      updatePresetButtons();
+      render();
+      updateInspector();
+      if (viewMode === '3d') draw3D();
+    }
+
+    function setDeskType(val) {
+      deskType = val;
+      applyPreset(currentPreset);
+    }
+
+    function updatePresetButtons() {
+      ['c', 'a', 'b'].forEach(k => {
+        const btn = document.getElementById(`btn-preset-${k}`);
+        btn.className = k === currentPreset
+          ? "px-1.5 py-1 sm:py-0.5 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer"
+          : "px-1.5 py-1 sm:py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer";
+      });
+    }
+
+    function setCbCount(val) {
+      cbCount = parseInt(val, 10);
+      if (selectedId === 'cb3' && cbCount < 3) selectedId = null;
+      render();
+      updateInspector();
+      if (viewMode === '3d') draw3D();
+    }
+
+    function addExtra(type) {
+      const tpl = EXTRA_TEMPLATES[type];
+      extraCounter++;
+      const id = `${type}_${extraCounter}`;
+      const num = Object.keys(state).filter(k => state[k].type === type).length + 1;
+      const startX = zoom2DMode === 'sic' ? 35 : 515;
+      const startY = zoom2DMode === 'sic' ? 190 : 120;
+      state[id] = {
+        ...tpl,
+        label: `${tpl.label}${num > 1 ? ' ' + num : ''}`,
+        short: type === 'cb' ? `CB${num}` : tpl.short,
+        x: startX,
+        y: startY,
+        rot: 0
+      };
+      clampToRoom(id);
+      selectedId = id;
+      inspectorCollapsed = false;
+      render();
+      updateInspector();
+      if (type === 'custom') {
+        const nameInput = document.getElementById('inspector-name-input');
+        if (nameInput) { nameInput.focus(); nameInput.select(); }
+      }
+      if (viewMode === '3d') draw3D();
+    }
+
+    function renameSelected(val) {
+      if (!selectedId || !state[selectedId]) return;
+      const clean = (val || '').trim();
+      if (!clean) return;
+      state[selectedId].label = clean;
+      state[selectedId].short = clean.slice(0, 8);
+      render();
+      updateInspector();
+      if (viewMode === '3d') draw3D();
+    }
+
+    function toggleHideSelected() {
+      if (!selectedId || !state[selectedId]) return;
+      state[selectedId].hidden = true;
+      selectedId = null;
+      render();
+      updateInspector();
+      if (viewMode === '3d') draw3D();
+    }
+
+    function unhideItem(id) {
+      if (!state[id]) return;
+      state[id].hidden = false;
+      selectedId = id;
+      render();
+      updateInspector();
+      if (viewMode === '3d') draw3D();
+    }
+
+    function renderHiddenBar() {
+      const bar = document.getElementById('hidden-items-bar');
+      if (!bar) return;
+      const hiddenIds = Object.keys(state).filter(id => state[id].hidden);
+      if (!hiddenIds.length) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+      }
+      bar.classList.remove('hidden');
+      bar.innerHTML = `<span class="text-[var(--muted-foreground)] font-medium shrink-0">非表示:</span>` + hiddenIds.map(id =>
+        `<button onclick="unhideItem('${id}')" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] cursor-pointer shrink-0">👁 ${state[id].label} を戻す</button>`
+      ).join('');
+    }
+
+    function duplicateSelected() {
+      if (!selectedId || !state[selectedId]) return;
+      const src = state[selectedId];
+      extraCounter++;
+      const id = `${src.type || 'item'}_${extraCounter}`;
+      const copy = JSON.parse(JSON.stringify(src));
+      delete copy.protected;
+      const num = Object.keys(state).filter(k => state[k].type === src.type).length + 1;
+      copy.label = `${src.label.replace(/\s*\d+$/, '')} ${num}`;
+      if (src.type === 'cb') copy.short = `CB${num}`;
+      copy.x = src.x + 15;
+      copy.y = src.y + 15;
+      state[id] = copy;
+      clampToRoom(id);
+      selectedId = id;
+      render();
+      updateInspector();
+      if (viewMode === '3d') draw3D();
+    }
+
+    function deleteSelected() {
+      if (!selectedId || !state[selectedId] || state[selectedId].protected) return;
+      delete state[selectedId];
+      selectedId = null;
+      render();
+      updateInspector();
+      if (viewMode === '3d') draw3D();
+    }
+
+    function moveToSic() {
+      if (!selectedId || !state[selectedId]) return;
+      const it = state[selectedId];
+      const d = getDims(selectedId);
+      // Try auto-rotating if needed to fit 71x72
+      if ((d.w > 71 || d.h > 72) && it.h <= 71 && it.w <= 72) {
+        it.rot = (it.rot + 90) % 360;
+      }
+      // Check if y=190 is already occupied inside SIC (186..258)
+      const occupiedTop = Object.entries(state).some(([k, v]) => {
+        if (k === selectedId || v.isFloor || v.hidden) return false;
+        return v.x >= 25 && v.x < 100 && v.y >= 184 && v.y < 218;
+      });
+      it.x = 34;
+      it.y = occupiedTop ? 222 : 190;
+      clampToRoom(selectedId);
+      render();
+      updateInspector();
+      if (viewMode === '3d') draw3D();
+    }
+
+    function rotateSelected() {
+      if (!selectedId) return;
+      state[selectedId].rot = (state[selectedId].rot + 90) % 360;
+      clampToRoom(selectedId);
+      render();
+      updateInspector();
+      if (viewMode === '3d') draw3D();
+    }
+
+    function flipSelected() {
+      if (!selectedId || !state[selectedId].isL) return;
+      state[selectedId].flip = !state[selectedId].flip;
+      render();
+      updateInspector();
+      if (viewMode === '3d') draw3D();
+    }
+
+    function flipDeskTop() {
+      if (!state.desk || !state.desk.isL) return;
+      state.desk.flip = !state.desk.flip;
+      selectedId = 'desk';
+      render();
+      updateInspector();
+      if (viewMode === '3d') draw3D();
+    }
+
+    function updateSize(dim, val) {
+      if (!selectedId || !state[selectedId]) return;
+      const it = state[selectedId];
+      if (dim === 'zH') {
+        it.zH = Math.max(10, Math.min(235, parseInt(val, 10) || 80));
+      } else {
+        const num = Math.max(15, Math.min(250, parseInt(val, 10) || 40));
+        if (it.rot % 180 === 0) it[dim] = num;
+        else it[dim === 'w' ? 'h' : 'w'] = num;
+        clampToRoom(selectedId);
+      }
+      render();
+      updateInspector();
+      if (viewMode === '3d') draw3D();
+    }
+
+    function stepSize(dim, delta) {
+      if (!selectedId || !state[selectedId]) return;
+      const it = state[selectedId];
+      if (dim === 'zH') {
+        const cur = it.zH ?? 80;
+        updateSize('zH', cur + delta);
+      } else {
+        const d = getDims(selectedId);
+        updateSize(dim, d[dim] + delta);
+      }
+    }
+
+    function clampToRoom(id) {
+      const d = getDims(id);
+      state[id].x = Math.max(ROOM.xMin, Math.min(ROOM.xMax - d.w, Math.round(state[id].x)));
+      state[id].y = Math.max(ROOM.yMin, Math.min(ROOM.yMax - d.h, Math.round(state[id].y)));
+    }
+
+    function rectsOverlap(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function boxesOverlap(boxesA, boxesB) {
+      for (const a of boxesA) {
+        for (const b of boxesB) {
+          if (rectsOverlap(a, b)) return true;
+        }
+      }
+      return false;
+    }
+
+    function checkCollisions() {
+      const activeIds = getActiveIds();
+      const errors = new Set();
+      let closetBlocked = false;
+
+      for (let i = 0; i < activeIds.length; i++) {
+        const idA = activeIds[i];
+        if (state[idA].isFloor) continue;
+        const boxesA = getCollisionBoxes(idA);
+
+        if (boxesOverlap(boxesA, OBSTACLES)) errors.add(idA);
+        if (boxesOverlap(boxesA, [CLOSET_SWING])) closetBlocked = true;
+
+        for (let j = i + 1; j < activeIds.length; j++) {
+          const idB = activeIds[j];
+          if (state[idB].isFloor) continue;
+          const boxesB = getCollisionBoxes(idB);
+          if (boxesOverlap(boxesA, boxesB)) {
+            errors.add(idA);
+            errors.add(idB);
+          }
+        }
+      }
+      return { errors, closetBlocked };
+    }
+
+    function renderGuides() {
+      const guideLayer = document.getElementById('guide-layer');
+      guideLayer.innerHTML = '';
+      if (!selectedId || !state[selectedId]) return;
+
+      const it = state[selectedId];
+      const d = getDims(selectedId);
+      const cx = it.x + d.w / 2;
+      const cy = it.y + d.h / 2;
+
+      const distTop = Math.round(it.y);
+      const distBottom = Math.round(ROOM.yMax - (it.y + d.h));
+      const distRight = Math.round(ROOM.xMax - (it.x + d.w));
+
+      const addLine = (x1, y1, x2, y2, label, lx, ly) => {
+        if (Math.hypot(x2 - x1, y2 - y1) < 12) return;
+        const line = document.createElementNS(NS, 'line');
+        line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+        line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+        line.setAttribute('stroke', '#ec4899');
+        line.setAttribute('stroke-width', '1');
+        line.setAttribute('stroke-dasharray', '3,2');
+        guideLayer.appendChild(line);
+
+        const txt = document.createElementNS(NS, 'text');
+        txt.setAttribute('x', lx); txt.setAttribute('y', ly);
+        txt.setAttribute('font-size', '8.5');
+        txt.setAttribute('font-weight', '600');
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('fill', '#ec4899');
+        txt.textContent = `${label}cm`;
+        guideLayer.appendChild(txt);
+      };
+
+      addLine(cx, 0, cx, it.y, distTop, cx + 16, it.y / 2 + 3);
+      addLine(cx, it.y + d.h, cx, ROOM.yMax, distBottom, cx + 16, it.y + d.h + distBottom / 2 + 3);
+      addLine(it.x + d.w, cy, ROOM.xMax, cy, distRight, it.x + d.w + distRight / 2, cy - 4);
+    }
+
+    function render() {
+      const rugLayer = document.getElementById('rug-layer');
+      const layer = document.getElementById('furniture-layer');
+      rugLayer.innerHTML = '';
+      layer.innerHTML = '';
+
+      const { errors, closetBlocked } = checkCollisions();
+      const activeIds = getActiveIds();
+
+      activeIds.forEach(id => {
+        const it = state[id];
+        const d = getDims(id);
+        const isSel = id === selectedId;
+        const isErr = errors.has(id);
+
+        const g = document.createElementNS(NS, 'g');
+        g.setAttribute('class', 'furniture-group');
+        g.setAttribute('transform', `translate(${it.x}, ${it.y})`);
+        g.dataset.id = id;
+
+        if (it.isL) {
+          const arm = Math.min(it.arm || 60, it.w - 20, it.h - 20);
+          const cRect = transformRect({ x: arm + 14, y: Math.max(0, it.h - arm - 48), w: 46, h: 46 }, it.w, it.h, it.rot, it.flip);
+          const chair = document.createElementNS(NS, 'rect');
+          chair.setAttribute('x', cRect.x); chair.setAttribute('y', cRect.y);
+          chair.setAttribute('width', cRect.w); chair.setAttribute('height', cRect.h);
+          chair.setAttribute('rx', '8');
+          chair.setAttribute('fill', it.color); chair.setAttribute('fill-opacity', '0.14');
+          chair.setAttribute('stroke', it.color); chair.setAttribute('stroke-opacity', '0.45');
+          chair.setAttribute('stroke-dasharray', '3,2');
+          g.appendChild(chair);
+
+          const cTxt = document.createElementNS(NS, 'text');
+          cTxt.setAttribute('x', cRect.x + cRect.w / 2); cTxt.setAttribute('y', cRect.y + cRect.h / 2 + 3);
+          cTxt.setAttribute('font-size', '8.5'); cTxt.setAttribute('text-anchor', 'middle');
+          cTxt.setAttribute('fill', it.color); cTxt.textContent = '椅子';
+          g.appendChild(cTxt);
+
+          const ptsLocal = [
+            [0, 0], [arm, 0], [arm, it.h - arm], [it.w, it.h - arm], [it.w, it.h], [0, it.h]
+          ];
+          const ptsTrans = ptsLocal.map(([px, py]) => transformPoint(px, py, it.w, it.h, it.rot, it.flip));
+          const pathD = ptsTrans.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ') + ' Z';
+
+          const path = document.createElementNS(NS, 'path');
+          path.setAttribute('d', pathD);
+          path.setAttribute('fill', isErr ? 'rgba(239,68,68,0.28)' : it.fill);
+          path.setAttribute('stroke', isErr ? '#ef4444' : it.color);
+          path.setAttribute('stroke-width', isSel ? '2.5' : '1.5');
+          path.setAttribute('stroke-linejoin', 'round');
+          g.appendChild(path);
+
+          const mCenter = transformPoint(arm * 0.45, it.h - arm * 0.45, it.w, it.h, it.rot, it.flip);
+          const mFace = transformPoint(arm + 20, it.h - arm - 20, it.w, it.h, it.rot, it.flip);
+          const angleDeg = Math.atan2(mFace[1] - mCenter[1], mFace[0] - mCenter[0]) * 180 / Math.PI + 90;
+          const mon = document.createElementNS(NS, 'rect');
+          mon.setAttribute('x', -30); mon.setAttribute('y', -4);
+          mon.setAttribute('width', 60); mon.setAttribute('height', 7);
+          mon.setAttribute('rx', '2');
+          mon.setAttribute('fill', '#0f172a');
+          mon.setAttribute('stroke', '#38bdf8');
+          mon.setAttribute('stroke-width', '1');
+          mon.setAttribute('transform', `translate(${mCenter[0]}, ${mCenter[1]}) rotate(${angleDeg})`);
+          g.appendChild(mon);
+
+          const lblPos = transformPoint(arm + 40, it.h - arm / 2, it.w, it.h, it.rot, it.flip);
+          const txt = document.createElementNS(NS, 'text');
+          txt.setAttribute('x', lblPos[0]); txt.setAttribute('y', lblPos[1] - 2);
+          txt.setAttribute('font-size', '9.5'); txt.setAttribute('font-weight', '600');
+          txt.setAttribute('text-anchor', 'middle'); txt.setAttribute('fill', 'currentColor');
+          txt.textContent = `L字+27"`;
+          g.appendChild(txt);
+
+          const dim = document.createElementNS(NS, 'text');
+          dim.setAttribute('x', lblPos[0]); dim.setAttribute('y', lblPos[1] + 9);
+          dim.setAttribute('font-size', '8'); dim.setAttribute('text-anchor', 'middle');
+          dim.setAttribute('fill', 'currentColor'); dim.setAttribute('fill-opacity', '0.65');
+          dim.textContent = `${it.w}×${it.h}`;
+          g.appendChild(dim);
+        } else {
+          if (it.hasChair) {
+            const chair = document.createElementNS(NS, 'rect');
+            const rot = it.rot % 360;
+            let cx = 0, cy = 0, cw = 48, ch = 48;
+            if (rot === 0)        { cx = (d.w - cw)/2; cy = -52; }
+            else if (rot === 90)  { cx = -52; cy = (d.h - ch)/2; }
+            else if (rot === 180) { cx = (d.w - cw)/2; cy = d.h + 4; }
+            else                  { cx = d.w + 4; cy = (d.h - ch)/2; }
+            chair.setAttribute('x', cx); chair.setAttribute('y', cy);
+            chair.setAttribute('width', cw); chair.setAttribute('height', ch);
+            chair.setAttribute('rx', '8');
+            chair.setAttribute('fill', it.color); chair.setAttribute('fill-opacity', '0.12');
+            chair.setAttribute('stroke', it.color); chair.setAttribute('stroke-opacity', '0.45');
+            chair.setAttribute('stroke-dasharray', '3,2');
+            g.appendChild(chair);
+
+            const cTxt = document.createElementNS(NS, 'text');
+            cTxt.setAttribute('x', cx + cw/2); cTxt.setAttribute('y', cy + ch/2 + 3);
+            cTxt.setAttribute('font-size', '8.5'); cTxt.setAttribute('text-anchor', 'middle');
+            cTxt.setAttribute('fill', it.color); cTxt.textContent = '椅子';
+            g.appendChild(cTxt);
+          }
+
+          const rect = document.createElementNS(NS, 'rect');
+          rect.setAttribute('x', 0); rect.setAttribute('y', 0);
+          rect.setAttribute('width', d.w); rect.setAttribute('height', d.h);
+          rect.setAttribute('rx', it.isFloor ? '6' : '3');
+          rect.setAttribute('fill', isErr ? 'rgba(239,68,68,0.28)' : it.fill);
+          rect.setAttribute('stroke', isErr ? '#ef4444' : it.color);
+          rect.setAttribute('stroke-width', isSel ? '2.5' : '1.5');
+          if (it.isFloor) rect.setAttribute('stroke-dasharray', '4,3');
+          g.appendChild(rect);
+
+          if (it.type === 'bed' || id === 'bed') {
+            const pRect = transformRect({ x: 8, y: 18, w: 30, h: Math.max(20, it.h - 36) }, it.w, it.h, it.rot, false);
+            const pillow = document.createElementNS(NS, 'rect');
+            pillow.setAttribute('x', pRect.x); pillow.setAttribute('y', pRect.y);
+            pillow.setAttribute('width', pRect.w); pillow.setAttribute('height', pRect.h);
+            pillow.setAttribute('rx', '4');
+            pillow.setAttribute('fill', it.color); pillow.setAttribute('fill-opacity', '0.25');
+            g.appendChild(pillow);
+          }
+
+          const txt = document.createElementNS(NS, 'text');
+          if (it.isFloor) {
+            txt.setAttribute('x', 8); txt.setAttribute('y', 14);
+            txt.setAttribute('font-size', '8.5'); txt.setAttribute('font-weight', '600');
+            txt.setAttribute('text-anchor', 'start'); txt.setAttribute('fill', it.color);
+            txt.textContent = `ラグ ${d.w}×${d.h}`;
+            g.appendChild(txt);
+          } else {
+            txt.setAttribute('x', d.w / 2);
+            txt.setAttribute('y', d.h / 2 + (d.h > 36 ? -2 : 3.5));
+            txt.setAttribute('font-size', d.w < 45 || d.h < 35 ? '8' : '9.5');
+            txt.setAttribute('font-weight', '600');
+            txt.setAttribute('text-anchor', 'middle');
+            txt.setAttribute('fill', 'currentColor');
+            txt.textContent = it.short;
+            g.appendChild(txt);
+
+            if (d.h > 34 && d.w > 38) {
+              const dim = document.createElementNS(NS, 'text');
+              dim.setAttribute('x', d.w / 2);
+              dim.setAttribute('y', d.h / 2 + 10);
+              dim.setAttribute('font-size', '7.5');
+              dim.setAttribute('text-anchor', 'middle');
+              dim.setAttribute('fill', 'currentColor');
+              dim.setAttribute('fill-opacity', '0.65');
+              dim.textContent = `${d.w}×${d.h}`;
+              g.appendChild(dim);
+            }
+          }
+        }
+
+        if (isSel) {
+          const rh = document.createElementNS(NS, 'g');
+          rh.setAttribute('class', 'rotate-handle');
+          rh.setAttribute('transform', `translate(${d.w}, 0)`);
+          const hit = document.createElementNS(NS, 'circle');
+          hit.setAttribute('r', '22'); hit.setAttribute('fill', 'transparent');
+          const c = document.createElementNS(NS, 'circle');
+          c.setAttribute('r', '14'); c.setAttribute('fill', 'var(--primary)');
+          c.setAttribute('stroke', 'var(--card)'); c.setAttribute('stroke-width', '2');
+          const t = document.createElementNS(NS, 'text');
+          t.setAttribute('y', '4.5'); t.setAttribute('font-size', '13');
+          t.setAttribute('font-weight', '700');
+          t.setAttribute('text-anchor', 'middle'); t.setAttribute('fill', 'var(--primary-foreground)');
+          t.textContent = '↻';
+          rh.appendChild(hit); rh.appendChild(c); rh.appendChild(t);
+          rh.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            rotateSelected();
+          });
+          g.appendChild(rh);
+        }
+
+        g.addEventListener('pointerdown', startDrag);
+        g.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          selectedId = id;
+          rotateSelected();
+        });
+
+        if (it.isFloor) rugLayer.appendChild(g);
+        else layer.appendChild(g);
+      });
+
+      renderGuides();
+      renderHiddenBar();
+      saveLayoutState();
+
+      const statusEl = document.getElementById('collision-status');
+      if (errors.size > 0) {
+        statusEl.innerHTML = `<span class="text-[var(--error)]">⚠ 壁・柱・水回り・他家具と重なりあり</span>`;
+      } else if (closetBlocked) {
+        statusEl.innerHTML = `<span class="text-[var(--warning)]">△ クローゼット開閉域にかかっています</span>`;
+      } else {
+        statusEl.innerHTML = `<span class="text-[var(--success)]">✓ 干渉なし・実測比率クリア</span>`;
+      }
+    }
+
+    function toggleInspectorCollapsed() {
+      inspectorCollapsed = !inspectorCollapsed;
+      updateInspector();
+    }
+
+    function updateInspector() {
+      const bar = document.getElementById('inspector-bar');
+      const dpadLabel = document.getElementById('dpad2d-target-label');
+      if (!selectedId || !state[selectedId]) {
+        if (dpadLabel) dpadLabel.textContent = '未選択';
+        bar.innerHTML = `<span>家具をタップでサイズ変更・複製・削除・SIC配置</span>`;
+        return;
+      }
+      const it = state[selectedId];
+      if (dpadLabel) dpadLabel.textContent = it.label;
+      const d = getDims(selectedId);
+      const zH = it.zH ?? 80;
+
+      if (inspectorCollapsed) {
+        const sizeText = it.isFloor ? `${d.w}×${d.h}` : `${d.w}×${d.h}×H${zH}`;
+        bar.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="inline-block w-2 h-2 rounded-full shrink-0" style="background:${it.color}"></span>
+              <strong class="text-[var(--foreground)] truncate">${it.label}</strong>
+              <span class="text-[10px] text-[var(--muted-foreground)] shrink-0">(${sizeText})</span>
+            </div>
+            <button onclick="toggleInspectorCollapsed()" class="px-2 py-0.5 rounded border border-[var(--primary)]/60 bg-[var(--primary)]/10 text-[var(--primary)] font-semibold shrink-0 cursor-pointer">▼ サイズ・操作</button>
+          </div>
+        `;
+        return;
+      }
+
+      const fitsSic = !it.isFloor && Math.min(it.w, it.h) <= 71 && Math.max(it.w, it.h) <= 72;
+
+      const flipBtn = it.isL
+        ? `<button onclick="flipSelected()" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">⇄ 反転</button>`
+        : '';
+      const sicBtn = fitsSic
+        ? `<button onclick="moveToSic()" class="px-2 py-1 rounded border border-amber-500/60 bg-amber-500/10 text-amber-700 dark:text-amber-300 font-medium hover:bg-amber-500/20 cursor-pointer">SICへ</button>`
+        : '';
+      const delBtn = it.protected
+        ? ''
+        : `<button onclick="deleteSelected()" class="px-2 py-1 rounded border border-[var(--border)] text-[var(--error)] hover:bg-[var(--secondary)] cursor-pointer">削除</button>`;
+
+      const stepper = (dim, label, val, min, max) => `
+        <div class="flex items-center gap-1 bg-[var(--background)] border border-[var(--border)] rounded px-1.5 py-0.5">
+          <span class="text-[11px] text-[var(--muted-foreground)]">${label}</span>
+          <button onpointerdown="startHold(() => stepSize('${dim}', -5))" onpointerup="stopHold()" onpointerleave="stopHold()" onpointercancel="stopHold()" class="w-6 h-6 rounded bg-[var(--secondary)] active:bg-[var(--primary)] active:text-[var(--primary-foreground)] font-bold cursor-pointer">−</button>
+          <input type="number" min="${min}" max="${max}" step="5" value="${val}" onchange="updateSize('${dim}', this.value)" class="w-10 text-center bg-transparent text-[var(--foreground)] font-semibold text-xs focus:outline-none" />
+          <button onpointerdown="startHold(() => stepSize('${dim}', 5))" onpointerup="stopHold()" onpointerleave="stopHold()" onpointercancel="stopHold()" class="w-6 h-6 rounded bg-[var(--secondary)] active:bg-[var(--primary)] active:text-[var(--primary-foreground)] font-bold cursor-pointer">＋</button>
+        </div>
+      `;
+
+      bar.innerHTML = `
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-1.5 flex-wrap">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background:${it.color}"></span>
+              <input id="inspector-name-input" type="text" value="${it.label.replace(/"/g, '&quot;')}" onchange="renameSelected(this.value)" aria-label="アイテム名" class="w-28 sm:w-36 px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-semibold text-xs focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+            <div class="flex items-center gap-1 flex-wrap">
+              ${sicBtn}
+              ${flipBtn}
+              <button onclick="rotateSelected()" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">↻ 回転</button>
+              <button onclick="duplicateSelected()" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer">複製</button>
+              <button onclick="toggleHideSelected()" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)] cursor-pointer">隠す</button>
+              ${delBtn}
+              <button onclick="toggleInspectorCollapsed()" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)] font-medium cursor-pointer">▲ 最小化</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${stepper('w', '幅', d.w, 15, 250)}
+            ${stepper('h', '奥行', d.h, 15, 250)}
+            ${it.isFloor ? '' : stepper('zH', '高さ', zH, 10, 235)}
+          </div>
+        </div>
+      `;
+    }
+
+    // ======================== TOUCH D-PAD & HOLD HELPERS ========================
+    let holdTimer = null;
+    let holdInterval = null;
+    let dpad3dMode = 'rot';
+
+    function startHold(fn) {
+      stopHold();
+      fn();
+      holdTimer = setTimeout(() => {
+        holdInterval = setInterval(fn, 70);
+      }, 280);
+    }
+
+    function stopHold() {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      if (holdInterval) { clearInterval(holdInterval); holdInterval = null; }
+    }
+
+    function setDpad3dMode(mode) {
+      dpad3dMode = mode;
+      document.getElementById('dpad3d-mode-rot').className = mode === 'rot'
+        ? "px-2.5 py-1.5 bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer"
+        : "px-2.5 py-1.5 bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer";
+      document.getElementById('dpad3d-mode-pan').className = mode === 'pan'
+        ? "px-2.5 py-1.5 bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer"
+        : "px-2.5 py-1.5 bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer";
+    }
+
+    function nudge3D(dx, dy) {
+      if (dpad3dMode === 'rot') {
+        cam.yaw -= dx * 0.08;
+        cam.pitch = Math.max(-0.25, Math.min(1.42, cam.pitch + dy * 0.06));
+      } else {
+        const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw);
+        const step = 18;
+        cam.tx += (-sy * (-dx * step) - cy * (-dy * step));
+        cam.ty += (cy * (-dx * step) - sy * (-dy * step));
+      }
+      draw3D();
+    }
+
+    function ensureSelected2D() {
+      if (!selectedId || !state[selectedId] || state[selectedId].hidden) {
+        const ids = getActiveIds();
+        if (ids.length) {
+          selectedId = ids.includes('desk') ? 'desk' : ids[0];
+          render();
+          updateInspector();
+        }
+      }
+    }
+
+    function getStepCm() {
+      const cb = document.getElementById('snap-toggle');
+      return cb && cb.checked ? 5 : 1;
+    }
+
+    function updateSnapStepLabel() {
+      const el = document.getElementById('dpad2d-step-label');
+      if (el) el.textContent = `${getStepCm()}cm`;
+    }
+
+    function nudge2D(dirX, dirY) {
+      ensureSelected2D();
+      if (!selectedId || !state[selectedId]) return;
+      const step = getStepCm();
+      state[selectedId].x += dirX * step;
+      state[selectedId].y += dirY * step;
+      clampToRoom(selectedId);
+      render();
+      updateInspector();
+    }
+
+    let dragInfo = null;
+    const svg = document.getElementById('floorplan');
+
+    function getSvgPoint(evt) {
+      const pt = svg.createSVGPoint();
+      pt.x = evt.clientX; pt.y = evt.clientY;
+      const res = pt.matrixTransform(svg.getScreenCTM().inverse());
+      return { x: res.x - 15, y: res.y - 25 };
+    }
+
+    function startDrag(evt) {
+      evt.preventDefault();
+      evt.stopPropagation();
+      const id = evt.currentTarget.dataset.id;
+      selectedId = id;
+      const pt = getSvgPoint(evt);
+      dragInfo = { id, pointerId: evt.pointerId, offsetX: pt.x - state[id].x, offsetY: pt.y - state[id].y };
+      evt.currentTarget.setPointerCapture(evt.pointerId);
+      render();
+      updateInspector();
+    }
+
+    svg.addEventListener('pointermove', (evt) => {
+      if (!dragInfo || evt.pointerId !== dragInfo.pointerId) return;
+      evt.preventDefault();
+      const pt = getSvgPoint(evt);
+      let nx = pt.x - dragInfo.offsetX;
+      let ny = pt.y - dragInfo.offsetY;
+      if (document.getElementById('snap-toggle').checked) {
+        nx = Math.round(nx / 5) * 5;
+        ny = Math.round(ny / 5) * 5;
+      }
+      state[dragInfo.id].x = nx;
+      state[dragInfo.id].y = ny;
+      clampToRoom(dragInfo.id);
+      render();
+    }, { passive: false });
+
+    svg.addEventListener('pointerup', () => { dragInfo = null; });
+    svg.addEventListener('pointercancel', () => { dragInfo = null; });
+    svg.addEventListener('pointerdown', (evt) => {
+      evt.preventDefault();
+      if (selectedId) { selectedId = null; render(); updateInspector(); }
+    }, { passive: false });
+    svg.addEventListener('touchmove', (evt) => { evt.preventDefault(); }, { passive: false });
+
+    // ======================== 3D BSP RENDERER (770x320 + OPEN SIC) ========================
+    const canvas3d = document.getElementById('canvas3d');
+    const ctx3d = canvas3d.getContext('2d');
+
+    let cam = { tx: 440, ty: 160, tz: 80, yaw: 1.38, pitch: 0.56, dist: 670, fov: 620 };
+
+    function resizeCanvas3D() {
+      const mobile = window.innerWidth < 640;
+      if (mobile) {
+        canvas3d.width = 640;
+        canvas3d.height = 480;
+        canvas3d.style.maxHeight = '48vh';
+        cam.fov = 520;
+      } else {
+        canvas3d.width = 880;
+        canvas3d.height = 380;
+        canvas3d.style.maxHeight = '360px';
+        cam.fov = 620;
+      }
+    }
+
+    function setCamPreset(name) {
+      const baseFov = window.innerWidth < 640 ? 520 : 620;
+      if (name === 'bird') {
+        cam = { tx: 440, ty: 160, tz: 80, yaw: 1.38, pitch: 0.56, dist: 670, fov: baseFov };
+      } else if (name === 'sic') {
+        cam = { tx: 60, ty: 220, tz: 80, yaw: -0.76, pitch: 0.40, dist: 142, fov: baseFov - 40 };
+      } else if (name === 'kitchen') {
+        cam = { tx: 550, ty: 135, tz: 112, yaw: Math.PI + 0.04, pitch: 0.06, dist: 380, fov: baseFov - 60 };
+      } else if (name === 'photo25') {
+        cam = { tx: 575, ty: 160, tz: 112, yaw: Math.PI, pitch: 0.05, dist: 215, fov: baseFov - 40 };
+      } else if (name === 'photo26') {
+        cam = { tx: 405, ty: 165, tz: 110, yaw: -0.18, pitch: 0.05, dist: 340, fov: baseFov - 40 };
+      } else if (name === 'desk') {
+        const d = state.desk || { x: 583, y: 4 };
+        cam = { tx: d.x + 70, ty: d.y + 35, tz: 98, yaw: Math.PI * 0.55, pitch: 0.14, dist: 95, fov: baseFov - 60 };
+      }
+      draw3D();
+    }
+
+    function getCamPos() {
+      const cp = Math.cos(cam.pitch);
+      return {
+        x: cam.tx + cam.dist * cp * Math.cos(cam.yaw),
+        y: cam.ty + cam.dist * cp * Math.sin(cam.yaw),
+        z: cam.tz + cam.dist * Math.sin(cam.pitch)
+      };
+    }
+
+    const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+    const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+    const cross = (a, b) => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+    const norm = (v) => { const l = Math.hypot(v.x, v.y, v.z) || 1; return { x: v.x/l, y: v.y/l, z: v.z/l }; };
+
+    function shadeHex(hex, factor) {
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
+      return `rgb(${clamp(r * factor)}, ${clamp(g * factor)}, ${clamp(b * factor)})`;
+    }
+
+    function makeQuad(pts, n, color, alpha = 1, stroke = null, label = null) {
+      const L = norm({ x: 0.45, y: -0.25, z: 0.85 });
+      const ndotl = Math.max(0, dot(n, L));
+      const factor = 0.62 + 0.42 * ndotl;
+      const fill = alpha < 1 ? color : shadeHex(color, factor);
+      return { pts, n, fill, alpha, stroke, label };
+    }
+
+    function addBoxQuads(list, x1, y1, z1, x2, y2, z2, color, camPos, opts = {}) {
+      const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, cz = (z1 + z2) / 2;
+      const faces = [
+        { n: { x: 0, y: 0, z: 1 },  c: { x: cx, y: cy, z: z2 }, pts: [{x:x1,y:y1,z:z2},{x:x2,y:y1,z:z2},{x:x2,y:y2,z:z2},{x:x1,y:y2,z:z2}], key: 'top' },
+        { n: { x: 0, y: 0, z: -1 }, c: { x: cx, y: cy, z: z1 }, pts: [{x:x1,y:y2,z:z1},{x:x2,y:y2,z:z1},{x:x2,y:y1,z:z1},{x:x1,y:y1,z:z1}], key: 'bot' },
+        { n: { x: 0, y: -1, z: 0 }, c: { x: cx, y: y1, z: cz }, pts: [{x:x1,y:y1,z:z1},{x:x2,y:y1,z:z1},{x:x2,y:y1,z:z2},{x:x1,y:y1,z:z2}], key: 'nw' },
+        { n: { x: 0, y: 1, z: 0 },  c: { x: cx, y: y2, z: cz }, pts: [{x:x2,y:y2,z:z1},{x:x1,y:y2,z:z1},{x:x1,y:y2,z:z2},{x:x2,y:y2,z:z2}], key: 'se' },
+        { n: { x: -1, y: 0, z: 0 }, c: { x: x1, y: cy, z: cz }, pts: [{x:x1,y:y2,z:z1},{x:x1,y:y1,z:z1},{x:x1,y:y1,z:z2},{x:x1,y:y2,z:z2}], key: 'sw' },
+        { n: { x: 1, y: 0, z: 0 },  c: { x: x2, y: cy, z: cz }, pts: [{x:x2,y:y1,z:z1},{x:x2,y:y2,z:z1},{x:x2,y:y2,z:z2},{x:x2,y:y1,z:z2}], key: 'ne' }
+      ];
+      for (const f of faces) {
+        if (opts.skip && opts.skip.includes(f.key)) continue;
+        if (dot(f.n, sub(camPos, f.c)) <= 0.05) continue;
+        const col = (opts.faceColors && opts.faceColors[f.key]) || color;
+        list.push(makeQuad(f.pts, f.n, col, opts.alpha ?? 1, opts.stroke || 'rgba(15,23,42,0.18)', f.key === 'top' ? opts.label : null));
+      }
+    }
+
+    function addPrismQuads(list, poly2d, z1, z2, color, camPos, opts = {}) {
+      const nPts = poly2d.length;
+      const topPts = poly2d.map(p => ({ x: p[0], y: p[1], z: z2 }));
+      const botPts = [...poly2d].reverse().map(p => ({ x: p[0], y: p[1], z: z1 }));
+      const cx = poly2d.reduce((s, p) => s + p[0], 0) / nPts;
+      const cy = poly2d.reduce((s, p) => s + p[1], 0) / nPts;
+
+      if (dot({ x: 0, y: 0, z: 1 }, sub(camPos, { x: cx, y: cy, z: z2 })) > 0.05) {
+        list.push(makeQuad(topPts, { x: 0, y: 0, z: 1 }, color, 1, opts.stroke || 'rgba(15,23,42,0.2)', opts.label));
+      }
+      if (dot({ x: 0, y: 0, z: -1 }, sub(camPos, { x: cx, y: cy, z: z1 })) > 0.05) {
+        list.push(makeQuad(botPts, { x: 0, y: 0, z: -1 }, color, 1, opts.stroke || 'rgba(15,23,42,0.2)'));
+      }
+      for (let i = 0; i < nPts; i++) {
+        const p1 = poly2d[i], p2 = poly2d[(i + 1) % nPts];
+        const dx = p2[0] - p1[0], dy = p2[1] - p1[1];
+        const n = norm({ x: dy, y: -dx, z: 0 });
+        const mid = { x: (p1[0] + p2[0]) / 2, y: (p1[1] + p2[1]) / 2, z: (z1 + z2) / 2 };
+        if (dot(n, sub(camPos, mid)) > 0.05) {
+          list.push(makeQuad(
+            [{x:p1[0],y:p1[1],z:z1},{x:p2[0],y:p2[1],z:z1},{x:p2[0],y:p2[1],z:z2},{x:p1[0],y:p1[1],z:z2}],
+            n, color, 1, opts.stroke || 'rgba(15,23,42,0.2)'
+          ));
+        }
+      }
+    }
+
+    const EPS = 0.05;
+    function splitPoly(poly, planePt, planeN) {
+      const dists = poly.pts.map(p => dot(sub(p, planePt), planeN));
+      const front = [], back = [];
+      let hasF = false, hasB = false;
+      for (const d of dists) {
+        if (d > EPS) hasF = true;
+        else if (d < -EPS) hasB = true;
+      }
+      if (!hasF && !hasB) return { front: [poly], back: [] };
+      if (hasF && !hasB) return { front: [poly], back: [] };
+      if (hasB && !hasF) return { front: [], back: [poly] };
+
+      for (let i = 0; i < poly.pts.length; i++) {
+        const A = poly.pts[i], B = poly.pts[(i + 1) % poly.pts.length];
+        const dA = dists[i], dB = dists[(i + 1) % poly.pts.length];
+        if (dA >= -EPS) front.push(A);
+        if (dA <= EPS) back.push(A);
+        if ((dA > EPS && dB < -EPS) || (dA < -EPS && dB > EPS)) {
+          const t = dA / (dA - dB);
+          const I = { x: A.x + t * (B.x - A.x), y: A.y + t * (B.y - A.y), z: A.z + t * (B.z - A.z) };
+          front.push(I);
+          back.push(I);
+        }
+      }
+      return {
+        front: front.length >= 3 ? [{ ...poly, pts: front }] : [],
+        back: back.length >= 3 ? [{ ...poly, pts: back, label: null }] : []
+      };
+    }
+
+    function buildBSP(polys, depth = 0) {
+      if (!polys.length) return null;
+      if (polys.length === 1 || depth > 42) return { polys, front: null, back: null };
+      const pivot = polys[0];
+      const planePt = pivot.pts[0];
+      const planeN = pivot.n;
+      const coplanar = [pivot];
+      const frontList = [], backList = [];
+
+      for (let i = 1; i < polys.length; i++) {
+        const res = splitPoly(polys[i], planePt, planeN);
+        if (res.front.length && !res.back.length) {
+          const allZero = polys[i].pts.every(p => Math.abs(dot(sub(p, planePt), planeN)) <= EPS);
+          if (allZero) coplanar.push(polys[i]);
+          else frontList.push(...res.front);
+        } else {
+          frontList.push(...res.front);
+          backList.push(...res.back);
+        }
+      }
+      return { planePt, planeN, coplanar, front: buildBSP(frontList, depth + 1), back: buildBSP(backList, depth + 1) };
+    }
+
+    function traverseBSP(node, camPos, out) {
+      if (!node) return;
+      if (!node.planeN) { out.push(...node.polys); return; }
+      const side = dot(sub(camPos, node.planePt), node.planeN);
+      if (side >= 0) {
+        traverseBSP(node.back, camPos, out);
+        out.push(...node.coplanar);
+        traverseBSP(node.front, camPos, out);
+      } else {
+        traverseBSP(node.front, camPos, out);
+        out.push(...node.coplanar);
+        traverseBSP(node.back, camPos, out);
+      }
+    }
+
+    function clipNear(camPts, zNear = 5) {
+      const res = [];
+      for (let i = 0; i < camPts.length; i++) {
+        const A = camPts[i], B = camPts[(i + 1) % camPts.length];
+        const inA = A.z >= zNear, inB = B.z >= zNear;
+        if (inA && inB) res.push(B);
+        else if (inA && !inB) {
+          const t = (zNear - A.z) / (B.z - A.z);
+          res.push({ x: A.x + t * (B.x - A.x), y: A.y + t * (B.y - A.y), z: zNear });
+        } else if (!inA && inB) {
+          const t = (zNear - A.z) / (B.z - A.z);
+          res.push({ x: A.x + t * (B.x - A.x), y: A.y + t * (B.y - A.y), z: zNear });
+          res.push(B);
+        }
+      }
+      return res;
+    }
+
+    function buildScenePolys(camPos) {
+      const floorPolys = [];
+      const solidPolys = [];
+      const glassPolys = [];
+
+      // Floors: Entrance, Corridor, Bedroom (770x320), Open SIC (y:186..258), Balcony
+      floorPolys.push(makeQuad([{x:0,y:75,z:0},{x:95,y:75,z:0},{x:95,y:186,z:0},{x:0,y:186,z:0}], {x:0,y:0,z:1}, '#9ca3af', 1, 'rgba(75,85,99,0.25)', '玄関'));
+      floorPolys.push(makeQuad([{x:95,y:75,z:0},{x:133,y:75,z:0},{x:133,y:186,z:0},{x:95,y:186,z:0}], {x:0,y:0,z:1}, '#d8be98', 1, 'rgba(120,90,60,0.2)'));
+      floorPolys.push(makeQuad([{x:29,y:186,z:0},{x:100,y:186,z:0},{x:100,y:258,z:0},{x:29,y:258,z:0}], {x:0,y:0,z:1}, '#d8be98', 1, 'rgba(120,90,60,0.25)', 'SIC'));
+      floorPolys.push(makeQuad([{x:133,y:0,z:0},{x:770,y:0,z:0},{x:770,y:320,z:0},{x:133,y:320,z:0}], {x:0,y:0,z:1}, '#d8be98', 1, 'rgba(120,90,60,0.2)'));
+      floorPolys.push(makeQuad([{x:770,y:0,z:0},{x:910,y:0,z:0},{x:910,y:320,z:0},{x:770,y:320,z:0}], {x:0,y:0,z:1}, '#94a3b8', 1, 'rgba(51,65,85,0.3)'));
+
+      const activeIds = getActiveIds();
+      activeIds.forEach(id => {
+        const it = state[id];
+        if (!it.isFloor) return;
+        const d = getDims(id);
+        floorPolys.push(makeQuad(
+          [{x:it.x, y:it.y, z:0.8},{x:it.x+d.w, y:it.y, z:0.8},{x:it.x+d.w, y:it.y+d.h, z:0.8},{x:it.x, y:it.y+d.h, z:0.8}],
+          {x:0,y:0,z:1}, '#f472b6', 1, '#db2777', `ラグ ${d.w}×${d.h}`
+        ));
+      });
+
+      if (camPos.y > 0) {
+        solidPolys.push(makeQuad([{x:133,y:0,z:0},{x:770,y:0,z:0},{x:770,y:0,z:240},{x:133,y:0,z:240}], {x:0,y:1,z:0}, '#f1f5f9', 1, 'rgba(100,116,139,0.25)'));
+        addBoxQuads(solidPolys, 511, 0, 228, 745, 75, 240, '#e2e8f0', camPos, { skip: ['nw', 'top'] });
+        addBoxQuads(solidPolys, 133, 0, 218, 443, 186, 240, '#e2e8f0', camPos, { skip: ['nw', 'top'] });
+      }
+      if (camPos.y > 75) {
+        solidPolys.push(makeQuad([{x:0,y:75,z:0},{x:133,y:75,z:0},{x:133,y:75,z:225},{x:0,y:75,z:225}], {x:0,y:1,z:0}, '#f1f5f9', 1, 'rgba(100,116,139,0.25)'));
+      }
+      if (camPos.x > 133) {
+        solidPolys.push(makeQuad([{x:133,y:75,z:0},{x:133,y:0,z:0},{x:133,y:0,z:240},{x:133,y:75,z:240}], {x:1,y:0,z:0}, '#e8edf2', 1, 'rgba(100,116,139,0.25)'));
+      }
+      if (camPos.y < 320) {
+        solidPolys.push(makeQuad([{x:692,y:320,z:0},{x:404,y:320,z:0},{x:404,y:320,z:240},{x:692,y:320,z:240}], {x:0,y:-1,z:0}, '#5c493e', 1, 'rgba(30,20,15,0.3)'));
+        addBoxQuads(solidPolys, 404, 290, 205, 692, 320, 240, '#e2e8f0', camPos, { skip: ['se', 'top'] });
+        addBoxQuads(solidPolys, 414, 318, 22, 436, 320, 34, '#f59e0b', camPos, { skip: ['se'] });
+      }
+      if (camPos.x > 0) {
+        solidPolys.push(makeQuad([{x:0,y:186,z:0},{x:0,y:75,z:0},{x:0,y:75,z:225},{x:0,y:186,z:225}], {x:1,y:0,z:0}, '#e2e8f0', 1, 'rgba(100,116,139,0.25)'));
+        addBoxQuads(solidPolys, 0, 96, 0, 4, 168, 205, '#475569', camPos, { skip: ['sw'], label: '玄関ドア' });
+      }
+
+      // Open SIC Alcove (x: 29..100, y: 186..258, h: 208cm — NO DOOR!)
+      if (camPos.x > 29) {
+        solidPolys.push(makeQuad([{x:29,y:258,z:0},{x:29,y:186,z:0},{x:29,y:186,z:208},{x:29,y:258,z:208}], {x:1,y:0,z:0}, '#f1f5f9', 1, 'rgba(100,116,139,0.25)'));
+      }
+      if (camPos.x < 100) {
+        solidPolys.push(makeQuad([{x:100,y:186,z:0},{x:100,y:258,z:0},{x:100,y:258,z:208},{x:100,y:186,z:208}], {x:-1,y:0,z:0}, '#e8edf2', 1, 'rgba(100,116,139,0.25)'));
+      }
+      if (camPos.y < 258) {
+        solidPolys.push(makeQuad([{x:100,y:258,z:0},{x:29,y:258,z:0},{x:29,y:258,z:208},{x:100,y:258,z:208}], {x:0,y:-1,z:0}, '#f8fafc', 1, 'rgba(100,116,139,0.25)'));
+      }
+      if (camPos.z < 208) {
+        solidPolys.push(makeQuad([{x:29,y:186,z:208},{x:100,y:186,z:208},{x:100,y:258,z:208},{x:29,y:258,z:208}], {x:0,y:0,z:-1}, '#e2e8f0', 1, 'rgba(100,116,139,0.2)'));
+      }
+      // Header trim above SIC opening (z: 208..225) & entrance side wall (0..29)
+      if (camPos.y < 186) {
+        solidPolys.push(makeQuad([{x:29,y:186,z:0},{x:0,y:186,z:0},{x:0,y:186,z:225},{x:29,y:186,z:225}], {x:0,y:-1,z:0}, '#f1f5f9', 1, 'rgba(100,116,139,0.25)'));
+        solidPolys.push(makeQuad([{x:100,y:186,z:208},{x:29,y:186,z:208},{x:29,y:186,z:225},{x:100,y:186,z:225}], {x:0,y:-1,z:0}, '#e2e8f0', 1, 'rgba(100,116,139,0.25)'));
+      }
+      if (sicShelvesVisible) {
+        // 4 movable shelves (depth 45cm: y=213..257) & side rails
+        addBoxQuads(solidPolys, 30, 225, 15, 32, 228, 195, '#94a3b8', camPos);
+        addBoxQuads(solidPolys, 97, 225, 15, 99, 228, 195, '#94a3b8', camPos);
+        [40, 80, 120, 160].forEach(sz => {
+          addBoxQuads(solidPolys, 30, 213, sz, 99, 257, sz + 2.5, '#f8fafc', camPos, { stroke: 'rgba(100,116,139,0.35)' });
+        });
+      }
+
+      addBoxQuads(solidPolys, 100, 186, 0, 264, 320, 240, '#e2e8f0', camPos, { label: '洗面・トイレ', faceColors: { nw: '#f1f5f9' } });
+      addBoxQuads(solidPolys, 264, 186, 0, 404, 320, 240, '#dbe4ee', camPos, { label: '浴室', faceColors: { nw: '#f1f5f9', ne: '#f1f5f9' } });
+
+      addBoxQuads(solidPolys, 136, 6, 0, 196, 66, 88, '#f8fafc', camPos, { label: '洗濯機(W)', stroke: '#64748b' });
+      addBoxQuads(solidPolys, 197, 0, 0, 201, 75, 240, '#e2e8f0', camPos);
+      addBoxQuads(solidPolys, 197, 75, 205, 201, 186, 240, '#e2e8f0', camPos);
+
+      addBoxQuads(solidPolys, 203, 2, 0, 270, 70, 2, '#94a3b8', camPos, { label: 'R置場' });
+      addBoxQuads(solidPolys, 273, 0, 0, 443, 65, 85, '#786252', camPos, { label: 'キッチン', faceColors: { top: '#f8fafc' } });
+      addBoxQuads(solidPolys, 365, 10, 85, 415, 52, 88, '#1e293b', camPos);
+      addBoxQuads(solidPolys, 355, 0, 165, 443, 58, 218, '#94a3b8', camPos);
+      addBoxQuads(solidPolys, 273, 0, 175, 355, 38, 218, '#e2e8f0', camPos);
+
+      addBoxQuads(solidPolys, 443, 0, 0, 511, 75, 216, '#cbd5e1', camPos, { label: 'クローゼット', faceColors: { se: '#e2e8f0' } });
+      addBoxQuads(solidPolys, 443, 0, 216, 511, 75, 240, '#e2e8f0', camPos);
+      addBoxQuads(solidPolys, 692, 274, 0, 770, 320, 240, '#d6dce5', camPos, { label: '柱(78×46)' });
+      addBoxQuads(solidPolys, 745, 0, 0, 770, 27, 240, '#d6dce5', camPos, { label: '小柱' });
+      addBoxQuads(solidPolys, 743, 4, 22, 745, 24, 34, '#f59e0b', camPos, { skip: ['ne'] });
+
+      if (camPos.x < 770) {
+        addBoxQuads(solidPolys, 752, 0, 200, 770, 320, 240, '#e2e8f0', camPos, { skip: ['ne', 'top'] });
+        solidPolys.push(makeQuad([{x:770,y:27,z:0},{x:770,y:53,z:0},{x:770,y:53,z:200},{x:770,y:27,z:200}], {x:-1,y:0,z:0}, '#e8edf2', 1, 'rgba(100,116,139,0.2)'));
+        solidPolys.push(makeQuad([{x:770,y:248,z:0},{x:770,y:274,z:0},{x:770,y:274,z:200},{x:770,y:248,z:200}], {x:-1,y:0,z:0}, '#e8edf2', 1, 'rgba(100,116,139,0.2)'));
+        addBoxQuads(solidPolys, 730, 150, 200, 752, 230, 228, '#f8fafc', camPos, { stroke: '#0284c7' });
+        glassPolys.push(makeQuad([{x:768,y:53,z:2},{x:768,y:248,z:2},{x:768,y:248,z:200},{x:768,y:53,z:200}], {x:-1,y:0,z:0}, 'rgba(125,211,252,0.24)', 0.24, '#0284c7'));
+      }
+
+      glassPolys.push(makeQuad([{x:908,y:0,z:0},{x:908,y:320,z:0},{x:908,y:320,z:110},{x:908,y:0,z:110}], {x:-1,y:0,z:0}, 'rgba(56,189,248,0.16)', 0.16, '#475569'));
+
+      activeIds.forEach(id => {
+        const it = state[id];
+        if (it.isFloor) return;
+        const d = getDims(id);
+        const zH = it.zH ?? 80;
+        const t = it.type || (id === 'bed' ? 'bed' : id === 'desk' ? 'desk' : id === 'wardrobe' ? 'wardrobe' : id.startsWith('cb') ? 'cb' : 'other');
+
+        if (t === 'bed') {
+          addBoxQuads(solidPolys, it.x, it.y, 0, it.x + d.w, it.y + d.h, Math.max(12, zH - 18), '#64748b', camPos);
+          addBoxQuads(solidPolys, it.x + 2, it.y + 2, Math.max(12, zH - 18), it.x + d.w - 2, it.y + d.h - 2, zH, '#93c5fd', camPos, { label: 'ベッド' });
+          const pRect = transformRect({ x: 10, y: 18, w: 30, h: Math.max(20, it.h - 36) }, it.w, it.h, it.rot, false);
+          addBoxQuads(solidPolys, it.x + pRect.x, it.y + pRect.y, zH, it.x + pRect.x + pRect.w, it.y + pRect.y + pRect.h, zH + 10, '#f8fafc', camPos);
+        } else if (t === 'desk' && it.isL) {
+          const arm = Math.min(it.arm || 60, it.w - 20, it.h - 20);
+          const ptsLocal = [[0,0],[arm,0],[arm,it.h-arm],[it.w,it.h-arm],[it.w,it.h],[0,it.h]];
+          const ptsWorld = ptsLocal.map(([px, py]) => {
+            const p = transformPoint(px, py, it.w, it.h, it.rot, it.flip);
+            return [it.x + p[0], it.y + p[1]];
+          });
+          const ordered = it.flip ? [...ptsWorld].reverse() : ptsWorld;
+          addPrismQuads(solidPolys, ordered, zH - 4, zH, '#34d399', camPos, { label: 'L字デスク' });
+          const boxes = getCollisionBoxes(id);
+          addBoxQuads(solidPolys, boxes[0].x + 2, boxes[0].y + 2, 0, boxes[0].x + 8, boxes[0].y + 8, zH - 4, '#334155', camPos);
+          addBoxQuads(solidPolys, boxes[0].x + boxes[0].w - 8, boxes[0].y + boxes[0].h - 8, 0, boxes[0].x + boxes[0].w - 2, boxes[0].y + boxes[0].h - 2, zH - 4, '#334155', camPos);
+          addBoxQuads(solidPolys, boxes[1].x + 2, boxes[1].y + 2, 0, boxes[1].x + 8, boxes[1].y + 8, zH - 4, '#334155', camPos);
+          addBoxQuads(solidPolys, boxes[1].x + boxes[1].w - 8, boxes[1].y + boxes[1].h - 8, 0, boxes[1].x + boxes[1].w - 2, boxes[1].y + boxes[1].h - 2, zH - 4, '#334155', camPos);
+
+          const mCenter = transformPoint(arm * 0.45, it.h - arm * 0.45, it.w, it.h, it.rot, it.flip);
+          const mFace = transformPoint(arm + 20, it.h - arm - 20, it.w, it.h, it.rot, it.flip);
+          const ang = Math.atan2(mFace[1] - mCenter[1], mFace[0] - mCenter[0]) + Math.PI / 2;
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          const mx = it.x + mCenter[0], my = it.y + mCenter[1];
+          const monPoly = [[-30,-3],[30,-3],[30,3],[-30,3]].map(([lx, ly]) => [mx + lx*ca - ly*sa, my + lx*sa + ly*ca]);
+          addPrismQuads(solidPolys, monPoly, zH + 10, zH + 46, '#1e293b', camPos, { stroke: '#38bdf8' });
+          addBoxQuads(solidPolys, mx - 5, my - 5, zH, mx + 5, my + 5, zH + 10, '#475569', camPos);
+
+          const cRect = transformRect({ x: arm + 14, y: Math.max(0, it.h - arm - 48), w: 46, h: 46 }, it.w, it.h, it.rot, it.flip);
+          addBoxQuads(solidPolys, it.x + cRect.x + 4, it.y + cRect.y + 4, 40, it.x + cRect.x + cRect.w - 4, it.y + cRect.y + cRect.h - 4, 46, '#059669', camPos);
+          addBoxQuads(solidPolys, it.x + cRect.x + 18, it.y + cRect.y + 18, 0, it.x + cRect.x + cRect.w - 18, it.y + cRect.y + cRect.h - 18, 40, '#334155', camPos);
+        } else if (t === 'desk') {
+          addBoxQuads(solidPolys, it.x, it.y, zH - 4, it.x + d.w, it.y + d.h, zH, '#34d399', camPos, { label: 'デスク' });
+          addBoxQuads(solidPolys, it.x + 3, it.y + 3, 0, it.x + 8, it.y + d.h - 3, zH - 4, '#334155', camPos);
+          addBoxQuads(solidPolys, it.x + d.w - 8, it.y + 3, 0, it.x + d.w - 3, it.y + d.h - 3, zH - 4, '#334155', camPos);
+        } else if (t === 'wardrobe') {
+          addBoxQuads(solidPolys, it.x, it.y, 0, it.x + d.w, it.y + d.h, zH, '#a78bfa', camPos, { label: it.short });
+        } else if (t === 'cb') {
+          addBoxQuads(solidPolys, it.x, it.y, 0, it.x + d.w, it.y + d.h, zH, '#fbbf24', camPos, { label: it.short });
+        } else if (t === 'shelf') {
+          addBoxQuads(solidPolys, it.x, it.y, 0, it.x + d.w, it.y + d.h, zH, '#818cf8', camPos, { label: it.short });
+        } else if (t === 'sofa') {
+          addBoxQuads(solidPolys, it.x, it.y, 0, it.x + d.w, it.y + d.h, Math.min(38, zH), '#fb923c', camPos, { label: 'ソファ' });
+          addBoxQuads(solidPolys, it.x, it.y + d.h - 14, Math.min(38, zH), it.x + d.w, it.y + d.h, zH, '#ea580c', camPos);
+          addBoxQuads(solidPolys, it.x, it.y, Math.min(38, zH), it.x + 12, it.y + d.h - 14, Math.min(56, zH), '#ea580c', camPos);
+          addBoxQuads(solidPolys, it.x + d.w - 12, it.y, Math.min(38, zH), it.x + d.w, it.y + d.h - 14, Math.min(56, zH), '#ea580c', camPos);
+        } else if (t === 'table') {
+          addBoxQuads(solidPolys, it.x, it.y, Math.max(0, zH - 4), it.x + d.w, it.y + d.h, zH, '#2dd4bf', camPos, { label: 'テーブル' });
+        } else {
+          addBoxQuads(solidPolys, it.x, it.y, 0, it.x + d.w, it.y + d.h, zH, it.color, camPos, { label: it.short });
+        }
+      });
+
+      return { floorPolys, solidPolys, glassPolys };
+    }
+
+    function draw3D() {
+      const W = canvas3d.width, H = canvas3d.height;
+      ctx3d.clearRect(0, 0, W, H);
+
+      const camPos = getCamPos();
+      const target = { x: cam.tx, y: cam.ty, z: cam.tz };
+      const forward = norm(sub(target, camPos));
+      const worldUp = { x: 0, y: 0, z: 1 };
+      const right = norm(cross(worldUp, forward));
+      const camUp = cross(forward, right);
+
+      const { floorPolys, solidPolys, glassPolys } = buildScenePolys(camPos);
+      const bsp = buildBSP(solidPolys);
+      const sortedSolids = [];
+      traverseBSP(bsp, camPos, sortedSolids);
+
+      const allPolys = [...floorPolys, ...sortedSolids, ...glassPolys];
+
+      for (const poly of allPolys) {
+        const camSpace = poly.pts.map(p => {
+          const d = sub(p, camPos);
+          return { x: dot(d, right), y: dot(d, camUp), z: dot(d, forward) };
+        });
+        const clipped = clipNear(camSpace, 8);
+        if (clipped.length < 3) continue;
+
+        const screen = clipped.map(p => ({
+          x: W / 2 + (p.x / p.z) * cam.fov,
+          y: H / 2 - (p.y / p.z) * cam.fov
+        }));
+
+        ctx3d.beginPath();
+        ctx3d.moveTo(screen[0].x, screen[0].y);
+        for (let i = 1; i < screen.length; i++) ctx3d.lineTo(screen[i].x, screen[i].y);
+        ctx3d.closePath();
+
+        ctx3d.fillStyle = poly.fill;
+        ctx3d.fill();
+        if (poly.stroke) {
+          ctx3d.strokeStyle = poly.stroke;
+          ctx3d.lineWidth = 1;
+          ctx3d.stroke();
+        }
+
+        if (poly.label) {
+          const cx = screen.reduce((s, p) => s + p.x, 0) / screen.length;
+          const cy = screen.reduce((s, p) => s + p.y, 0) / screen.length;
+          if (cx > 20 && cx < W - 20 && cy > 20 && cy < H - 20) {
+            ctx3d.font = 'bold 10.5px sans-serif';
+            ctx3d.textAlign = 'center';
+            ctx3d.textBaseline = 'middle';
+            ctx3d.fillStyle = 'rgba(15,23,42,0.85)';
+            ctx3d.fillText(poly.label, cx, cy);
+          }
+        }
+      }
+    }
+
+    let drag3d = null;
+    const activePointers3d = new Map();
+    let pinchState3d = null;
+
+    function zoom3D(delta) {
+      cam.dist = Math.max(70, Math.min(1150, cam.dist + delta));
+      draw3D();
+    }
+
+    function getPinchMetrics() {
+      const pts = Array.from(activePointers3d.values());
+      const dx = pts[1].x - pts[0].x;
+      const dy = pts[1].y - pts[0].y;
+      return {
+        dist: Math.hypot(dx, dy) || 1,
+        cx: (pts[0].x + pts[1].x) / 2,
+        cy: (pts[0].y + pts[1].y) / 2
+      };
+    }
+
+    canvas3d.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      canvas3d.setPointerCapture(e.pointerId);
+      activePointers3d.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers3d.size === 1) {
+        pinchState3d = null;
+        drag3d = {
+          id: e.pointerId,
+          x: e.clientX,
+          y: e.clientY,
+          shift: e.shiftKey || e.button === 2,
+          yaw: cam.yaw,
+          pitch: cam.pitch,
+          tx: cam.tx,
+          ty: cam.ty,
+          tz: cam.tz
+        };
+      } else if (activePointers3d.size === 2) {
+        drag3d = null;
+        const m = getPinchMetrics();
+        pinchState3d = {
+          startDist: m.dist,
+          camDist: cam.dist,
+          cx: m.cx,
+          cy: m.cy,
+          tx: cam.tx,
+          ty: cam.ty
+        };
+      }
+    }, { passive: false });
+
+    canvas3d.addEventListener('pointermove', (e) => {
+      if (!activePointers3d.has(e.pointerId)) return;
+      e.preventDefault();
+      activePointers3d.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers3d.size === 2 && pinchState3d) {
+        const m = getPinchMetrics();
+        const scale = pinchState3d.startDist / m.dist;
+        cam.dist = Math.max(70, Math.min(1150, pinchState3d.camDist * scale));
+        const dx = m.cx - pinchState3d.cx;
+        const dy = m.cy - pinchState3d.cy;
+        const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw);
+        cam.tx = pinchState3d.tx + (-sy * dx * 0.65 - cy * dy * 0.45);
+        cam.ty = pinchState3d.ty + (cy * dx * 0.65 - sy * dy * 0.45);
+        draw3D();
+        return;
+      }
+
+      if (!drag3d || e.pointerId !== drag3d.id) return;
+      const dx = e.clientX - drag3d.x;
+      const dy = e.clientY - drag3d.y;
+      if (drag3d.shift || e.shiftKey) {
+        const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw);
+        cam.tx = drag3d.tx + (-sy * dx * 0.6 - cy * dy * 0.4);
+        cam.ty = drag3d.ty + (cy * dx * 0.6 - sy * dy * 0.4);
+      } else {
+        cam.yaw = drag3d.yaw - dx * 0.008;
+        cam.pitch = Math.max(-0.25, Math.min(1.42, drag3d.pitch + dy * 0.007));
+      }
+      draw3D();
+    }, { passive: false });
+
+    function endPointer3d(e) {
+      activePointers3d.delete(e.pointerId);
+      if (activePointers3d.size < 2) pinchState3d = null;
+      if (activePointers3d.size === 1) {
+        const [remId, pos] = Array.from(activePointers3d.entries())[0];
+        drag3d = { id: remId, x: pos.x, y: pos.y, shift: false, yaw: cam.yaw, pitch: cam.pitch, tx: cam.tx, ty: cam.ty, tz: cam.tz };
+      } else if (activePointers3d.size === 0) {
+        drag3d = null;
+      }
+    }
+
+    canvas3d.addEventListener('pointerup', endPointer3d);
+    canvas3d.addEventListener('pointercancel', endPointer3d);
+    canvas3d.addEventListener('touchmove', (e) => { e.preventDefault(); }, { passive: false });
+    canvas3d.addEventListener('contextmenu', e => e.preventDefault());
+    canvas3d.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      cam.dist = Math.max(70, Math.min(1150, cam.dist + e.deltaY * 0.45));
+      draw3D();
+    }, { passive: false });
+
+    window.addEventListener('resize', () => { if (viewMode === '3d') { resizeCanvas3D(); draw3D(); } });
+    window.addEventListener('themechange', () => { if (viewMode === '3d') draw3D(); });
+
+    resizeCanvas3D();
+    if (!loadLayoutState()) applyPreset('c');
+  </script>
+</body>
+</html>
